@@ -312,6 +312,11 @@ export function ModalCheckinAluno({
                     <p className={`text-[11px] truncate ${selected ? 'text-orange-100' : 'text-zinc-400'}`}>
                       {count}/{bike.capacidade} bikes
                     </p>
+                    {h.treinador && (
+                      <p className={`text-[10px] truncate ${selected ? 'text-orange-100/90' : 'text-zinc-500'}`}>
+                        {h.treinador.nome}
+                      </p>
+                    )}
                   </button>
                 );
               })}

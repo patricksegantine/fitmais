@@ -1037,25 +1037,38 @@ export async function removerFeriado(id: string): Promise<void> {
 
 export async function listarHorariosBike(apenasAtivos = false): Promise<BikeHorario[]> {
   if (useDemoMode() || !supabase) {
-    const list = getDemoDb()
-      .bike_horarios.slice()
-      .sort((a, b) => a.horario.localeCompare(b.horario));
+    const db = getDemoDb();
+    const list = db.bike_horarios
+      .slice()
+      .sort((a, b) => a.horario.localeCompare(b.horario))
+      .map((h) => ({
+        ...h,
+        treinador: db.perfis.find((p) => p.id === h.treinador_id),
+      }));
     return apenasAtivos ? list.filter((h) => h.ativo) : list;
   }
-  let query = supabase.from('bike_horarios').select('*').order('horario');
+  let query = supabase
+    .from('bike_horarios')
+    .select('*, treinador:perfis(*)')
+    .order('horario');
   if (apenasAtivos) query = query.eq('ativo', true);
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []) as BikeHorario[];
 }
 
-export async function adicionarHorarioBike(horario: string, titulo: string): Promise<void> {
+export async function adicionarHorarioBike(
+  horario: string,
+  titulo: string,
+  treinadorId?: string | null
+): Promise<void> {
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
     db.bike_horarios.push({
       id: newId(),
       horario,
       titulo: titulo.trim() || 'Aula de Bike',
+      treinador_id: treinadorId || null,
       ativo: true,
       ordem: db.bike_horarios.length + 1,
     });
@@ -1065,8 +1078,28 @@ export async function adicionarHorarioBike(horario: string, titulo: string): Pro
   const { error } = await supabase.from('bike_horarios').insert({
     horario,
     titulo: titulo.trim() || 'Aula de Bike',
+    treinador_id: treinadorId || null,
     ativo: true,
   });
+  if (error) throw error;
+}
+
+export async function atualizarTreinadorHorarioBike(
+  id: string,
+  treinadorId: string | null
+): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_horarios = db.bike_horarios.map((h) =>
+      h.id === id ? { ...h, treinador_id: treinadorId || null } : h
+    );
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase
+    .from('bike_horarios')
+    .update({ treinador_id: treinadorId || null })
+    .eq('id', id);
   if (error) throw error;
 }
 
@@ -1114,7 +1147,11 @@ export async function obterStatusBike(dataAula?: string): Promise<StatusBike> {
       capacidade: db.capacidade_bikes,
       horarios: db.bike_horarios
         .filter((h) => h.ativo)
-        .sort((a, b) => a.horario.localeCompare(b.horario)),
+        .sort((a, b) => a.horario.localeCompare(b.horario))
+        .map((h) => ({
+          ...h,
+          treinador: db.perfis.find((p) => p.id === h.treinador_id),
+        })),
       reservasAtivas: db.bike_reservas
         .filter((b) => b.status === 'ativo' && b.data_aula === dataRef)
         .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
@@ -1137,7 +1174,11 @@ export async function obterStatusBike(dataAula?: string): Promise<StatusBike> {
     { data: funcDia },
   ] = await Promise.all([
     supabase.from('academia_config').select('capacidade_bikes').eq('id', 1).maybeSingle(),
-    supabase.from('bike_horarios').select('*').eq('ativo', true).order('horario'),
+    supabase
+      .from('bike_horarios')
+      .select('*, treinador:perfis(*)')
+      .eq('ativo', true)
+      .order('horario'),
     supabase
       .from('bike_reservas')
       .select('*, aluno:alunos(*), horario:bike_horarios(*)')

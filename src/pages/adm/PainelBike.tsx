@@ -222,6 +222,7 @@ export function PainelBike() {
                         <h3 className="text-lg font-bold text-white">{h.titulo}</h3>
                       </div>
                       <p className="text-xs text-zinc-400 mt-0.5">
+                        {h.treinador ? `Treinador: ${h.treinador.nome} • ` : ''}
                         {lotado ? 'Turma lotada' : `${disponiveis} vaga(s) restante(s)`}
                       </p>
                     </div>

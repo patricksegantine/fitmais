@@ -104,8 +104,10 @@ export interface BikeHorario {
   id: string;
   horario: string;
   titulo: string;
+  treinador_id: string | null;
   ativo: boolean;
   ordem: number;
+  treinador?: Perfil;
 }
 
 export interface BikeReserva {

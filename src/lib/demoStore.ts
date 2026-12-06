@@ -208,10 +208,10 @@ const INITIAL_DEMO_DB: DemoDatabase = {
   ],
   capacidade_bikes: 12,
   bike_horarios: [
-    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01', horario: '06:00', titulo: 'Bike Manhã', ativo: true, ordem: 1 },
-    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb02', horario: '07:30', titulo: 'Bike Express', ativo: true, ordem: 2 },
-    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03', horario: '18:00', titulo: 'Bike Noite 1', ativo: true, ordem: 3 },
-    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb04', horario: '19:30', titulo: 'Bike Noite 2', ativo: true, ordem: 4 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01', horario: '06:00', titulo: 'Bike Manhã', treinador_id: '11111111-1111-1111-1111-111111111101', ativo: true, ordem: 1 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb02', horario: '07:30', titulo: 'Bike Express', treinador_id: '11111111-1111-1111-1111-111111111102', ativo: true, ordem: 2 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03', horario: '18:00', titulo: 'Bike Noite 1', treinador_id: '11111111-1111-1111-1111-111111111101', ativo: true, ordem: 3 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb04', horario: '19:30', titulo: 'Bike Noite 2', treinador_id: '11111111-1111-1111-1111-111111111102', ativo: true, ordem: 4 },
   ],
   bike_reservas: [
     {
@@ -276,7 +276,10 @@ export function getDemoDb(): DemoDatabase {
         duracao_semanas: f.duracao_semanas ?? 6,
       })),
       capacidade_bikes: parsed.capacidade_bikes ?? INITIAL_DEMO_DB.capacidade_bikes,
-      bike_horarios: parsed.bike_horarios ?? INITIAL_DEMO_DB.bike_horarios,
+      bike_horarios: (parsed.bike_horarios ?? INITIAL_DEMO_DB.bike_horarios).map((h) => ({
+        ...h,
+        treinador_id: h.treinador_id ?? null,
+      })),
       bike_reservas: (parsed.bike_reservas ?? INITIAL_DEMO_DB.bike_reservas).map((b) => ({
         ...b,
         horario_id: b.horario_id ?? INITIAL_DEMO_DB.bike_horarios[2].id,

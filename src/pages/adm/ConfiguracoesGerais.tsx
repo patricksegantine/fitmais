@@ -7,16 +7,23 @@ import {
   adicionarFeriado,
   adicionarHorarioBike,
   atualizarCapacidadeBikes,
+  atualizarTreinadorHorarioBike,
   listarFeriados,
   listarHorariosAcademia,
   listarHorariosBike,
+  listarPerfis,
   obterStatusBike,
   removerFeriado,
   removerHorarioBike,
   salvarHorarioAcademia,
   toggleHorarioBike,
 } from '../../lib/api';
-import { AcademiaFeriado, AcademiaHorarioDia, BikeHorario } from '../../types/database';
+import {
+  AcademiaFeriado,
+  AcademiaHorarioDia,
+  BikeHorario,
+  Perfil,
+} from '../../types/database';
 
 const DIAS_SEMANA = [
   'Domingo',
@@ -35,26 +42,30 @@ export function ConfiguracoesGerais() {
   const [horariosDia, setHorariosDia] = useState<AcademiaHorarioDia[]>([]);
   const [feriados, setFeriados] = useState<AcademiaFeriado[]>([]);
   const [bikeHorarios, setBikeHorarios] = useState<BikeHorario[]>([]);
+  const [treinadores, setTreinadores] = useState<Perfil[]>([]);
   const [capacidadeBikes, setCapacidadeBikes] = useState(15);
 
   const [novoFeriadoData, setNovoFeriadoData] = useState('');
   const [novoFeriadoDesc, setNovoFeriadoDesc] = useState('');
   const [novoBikeHora, setNovoBikeHora] = useState('08:00');
   const [novoBikeTitulo, setNovoBikeTitulo] = useState('');
+  const [novoBikeTreinadorId, setNovoBikeTreinadorId] = useState('');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function load() {
-    const [hDia, fers, bHor, bikeStatus] = await Promise.all([
+    const [hDia, fers, bHor, bikeStatus, perfis] = await Promise.all([
       listarHorariosAcademia(),
       listarFeriados(),
       listarHorariosBike(false),
       obterStatusBike(),
+      listarPerfis(),
     ]);
     setHorariosDia(hDia);
     setFeriados(fers);
     setBikeHorarios(bHor);
     setCapacidadeBikes(bikeStatus.capacidade);
+    setTreinadores(perfis.filter((p) => p.role === 'treinador' && p.ativo));
   }
 
   useEffect(() => {
@@ -103,8 +114,13 @@ export function ConfiguracoesGerais() {
   async function handleAddBikeHorario(e: React.FormEvent) {
     e.preventDefault();
     if (!novoBikeHora) return;
-    await adicionarHorarioBike(novoBikeHora, novoBikeTitulo || 'Aula de Bike');
+    await adicionarHorarioBike(
+      novoBikeHora,
+      novoBikeTitulo || 'Aula de Bike',
+      novoBikeTreinadorId || null
+    );
     setNovoBikeTitulo('');
+    setNovoBikeTreinadorId('');
     await load();
     flashSaved('Horário de bike adicionado.');
   }
@@ -259,21 +275,33 @@ export function ConfiguracoesGerais() {
             </Button>
           </form>
 
-          <form onSubmit={handleAddBikeHorario} className="flex flex-col sm:flex-row gap-2">
+          <form onSubmit={handleAddBikeHorario} className="grid grid-cols-1 sm:grid-cols-12 gap-2">
             <input
               type="time"
               required
               value={novoBikeHora}
               onChange={(e) => setNovoBikeHora(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-white text-sm"
+              className="sm:col-span-2 px-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-white text-sm"
             />
             <input
               value={novoBikeTitulo}
               onChange={(e) => setNovoBikeTitulo(e.target.value)}
               placeholder="Nome da aula (ex: Bike Noite)"
-              className="flex-1 px-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-white text-sm"
+              className="sm:col-span-4 px-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-white text-sm"
             />
-            <Button type="submit">
+            <select
+              value={novoBikeTreinadorId}
+              onChange={(e) => setNovoBikeTreinadorId(e.target.value)}
+              className="sm:col-span-4 px-3 py-2 rounded-xl bg-brand-surface border border-brand-border text-white text-sm"
+            >
+              <option value="">Sem treinador definido</option>
+              {treinadores.map((t) => (
+                <option key={t.id} value={t.id}>
+                  Treinador: {t.nome}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" className="sm:col-span-2">
               <Plus className="w-4 h-4" />
               Adicionar
             </Button>
@@ -283,7 +311,7 @@ export function ConfiguracoesGerais() {
             {bikeHorarios.map((bh) => (
               <div
                 key={bh.id}
-                className="p-3 rounded-xl bg-brand-surface border border-brand-border flex items-center justify-between gap-3"
+                className="p-3 rounded-xl bg-brand-surface border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
                   <Badge color={bh.ativo ? 'orange' : 'neutral'}>{bh.horario}</Badge>
@@ -291,7 +319,23 @@ export function ConfiguracoesGerais() {
                     {bh.titulo}
                   </span>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={bh.treinador_id ?? ''}
+                    onChange={async (e) => {
+                      await atualizarTreinadorHorarioBike(bh.id, e.target.value || null);
+                      await load();
+                      flashSaved('Treinador da seção atualizado.');
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-brand-card border border-brand-border text-xs text-zinc-200"
+                  >
+                    <option value="">Sem treinador</option>
+                    {treinadores.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nome}
+                      </option>
+                    ))}
+                  </select>
                   <Button
                     size="sm"
                     variant="ghost"
