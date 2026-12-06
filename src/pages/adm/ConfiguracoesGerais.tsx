@@ -28,7 +28,10 @@ const DIAS_SEMANA = [
   'Sábado',
 ];
 
+type ConfigTab = 'funcionamento' | 'bike' | 'feriados';
+
 export function ConfiguracoesGerais() {
+  const [activeTab, setActiveTab] = useState<ConfigTab>('funcionamento');
   const [horariosDia, setHorariosDia] = useState<AcademiaHorarioDia[]>([]);
   const [feriados, setFeriados] = useState<AcademiaFeriado[]>([]);
   const [bikeHorarios, setBikeHorarios] = useState<BikeHorario[]>([]);
@@ -127,8 +130,51 @@ export function ConfiguracoesGerais() {
         )}
       </div>
 
+      {/* Navegação por Abas / Guias */}
+      <div className="flex flex-wrap gap-2 border-b border-brand-border pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('funcionamento')}
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-2 transition-colors ${
+            activeTab === 'funcionamento'
+              ? 'bg-brand-orange text-white border-brand-orange'
+              : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-500'
+          }`}
+        >
+          <Clock className="w-4 h-4" />
+          Horários de Funcionamento
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('bike')}
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-2 transition-colors ${
+            activeTab === 'bike'
+              ? 'bg-brand-orange text-white border-brand-orange'
+              : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-500'
+          }`}
+        >
+          <Bike className="w-4 h-4" />
+          Seções de Bike ({bikeHorarios.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('feriados')}
+          className={`px-4 py-2.5 rounded-xl text-sm font-semibold border flex items-center gap-2 transition-colors ${
+            activeTab === 'feriados'
+              ? 'bg-brand-orange text-white border-brand-orange'
+              : 'bg-brand-card text-zinc-300 border-brand-border hover:border-zinc-500'
+          }`}
+        >
+          <CalendarOff className="w-4 h-4" />
+          Feriados ({feriados.length})
+        </button>
+      </div>
+
       {/* 1. Horário de Funcionamento por Dia da Semana */}
-      <Card className="p-5 space-y-4">
+      {activeTab === 'funcionamento' && (
+        <Card className="p-5 space-y-4">
         <div className="flex items-center gap-2">
           <Clock className="w-5 h-5 text-brand-orange" />
           <h2 className="text-lg font-bold text-white">Horário de Funcionamento</h2>
@@ -180,10 +226,11 @@ export function ConfiguracoesGerais() {
             </div>
           ))}
         </div>
-      </Card>
+        </Card>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* 2. Seções / Horários de Bike */}
+      {/* 2. Seções / Horários de Bike */}
+      {activeTab === 'bike' && (
         <Card className="p-5 space-y-5">
           <div className="flex items-center gap-2">
             <Bike className="w-5 h-5 text-brand-orange" />
@@ -270,9 +317,11 @@ export function ConfiguracoesGerais() {
             ))}
           </div>
         </Card>
+      )}
 
-        {/* 3. Feriados */}
-        <Card className="p-5 space-y-5 h-fit">
+      {/* 3. Feriados */}
+      {activeTab === 'feriados' && (
+        <Card className="p-5 space-y-5">
           <div className="flex items-center gap-2">
             <CalendarOff className="w-5 h-5 text-brand-orange" />
             <h2 className="text-lg font-bold text-white">Feriados</h2>
@@ -341,7 +390,7 @@ export function ConfiguracoesGerais() {
             )}
           </div>
         </Card>
-      </div>
+      )}
     </div>
   );
 }
