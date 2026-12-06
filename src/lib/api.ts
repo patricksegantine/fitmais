@@ -1085,3 +1085,30 @@ export async function encerrarSessaoBike(): Promise<void> {
     .eq('status', 'ativo');
   if (error) throw error;
 }
+
+export async function listarHistoricoBikeAluno(
+  alunoId: string,
+  limit?: number
+): Promise<BikeReserva[]> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    const lista = db.bike_reservas
+      .filter((b) => b.aluno_id === alunoId)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    return limit ? lista.slice(0, limit) : lista;
+  }
+
+  let query = supabase
+    .from('bike_reservas')
+    .select('*')
+    .eq('aluno_id', alunoId)
+    .order('created_at', { ascending: false });
+
+  if (limit) {
+    query = query.limit(limit);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as BikeReserva[];
+}

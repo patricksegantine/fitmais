@@ -210,6 +210,22 @@ const INITIAL_DEMO_DB: DemoDatabase = {
       created_at: twelveMinAgo,
       finalizado_em: null,
     },
+    {
+      id: '99999999-9999-9999-9999-999999999902',
+      aluno_id: '33333333-3333-3333-3333-333333333301',
+      sessao_treino_id: null,
+      status: 'finalizado',
+      created_at: twoDaysAgo,
+      finalizado_em: twoDaysAgo,
+    },
+    {
+      id: '99999999-9999-9999-9999-999999999903',
+      aluno_id: '33333333-3333-3333-3333-333333333303',
+      sessao_treino_id: '77777777-7777-7777-7777-777777777700',
+      status: 'finalizado',
+      created_at: twoDaysAgo,
+      finalizado_em: twoDaysAgo,
+    },
   ],
 };
 
