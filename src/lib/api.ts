@@ -551,14 +551,46 @@ export async function buscarSessaoPorId(sessaoId: string): Promise<SessaoTreino 
   } as SessaoTreino;
 }
 
+export function horarioDisponivelAPartirDeAgora(horario: string, dataAula?: string): boolean {
+  const agora = new Date();
+  const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(
+    agora.getDate()
+  ).padStart(2, '0')}`;
+  const dataRef = dataAula || hoje;
+  if (dataRef > hoje) return true;
+  if (dataRef < hoje) return false;
+
+  const horaAtual = `${String(agora.getHours()).padStart(2, '0')}:${String(
+    agora.getMinutes()
+  ).padStart(2, '0')}`;
+  return horario >= horaAtual;
+}
+
 export async function realizarCheckin(params: {
   alunoId: string;
-  treinadorId: string;
+  treinadorId: string | null;
   divisaoId: string | null;
   incluirBike?: boolean;
   bikeHorarioId?: string | null;
-}): Promise<SessaoTreino> {
-  const { alunoId, treinadorId, divisaoId, incluirBike, bikeHorarioId } = params;
+  somenteBike?: boolean;
+}): Promise<SessaoTreino | null> {
+  const { alunoId, treinadorId, divisaoId, incluirBike, bikeHorarioId, somenteBike } = params;
+
+  if (somenteBike) {
+    if (!bikeHorarioId) {
+      throw new Error('Selecione o horário da aula de bike.');
+    }
+    const agora = new Date();
+    const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(
+      agora.getDate()
+    ).padStart(2, '0')}`;
+    await reservarBike(alunoId, bikeHorarioId, hoje);
+    return null;
+  }
+
+  if (!treinadorId) {
+    throw new Error('Selecione um treinador para o check-in de musculação.');
+  }
 
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();

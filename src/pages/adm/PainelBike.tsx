@@ -17,6 +17,7 @@ import { Card } from '../../components/ui/Card';
 import { useBikeStatus } from '../../hooks/useBikeStatus';
 import {
   encerrarSessaoBike,
+  horarioDisponivelAPartirDeAgora,
   liberarBike,
   listarAlunos,
   reservarBike,
@@ -43,11 +44,18 @@ export function PainelBike() {
     listarAlunos().then((list) => setAlunos(list.filter((a) => a.status === 'ativo')));
   }, []);
 
+  const horariosDisponiveis = horarios.filter((h) =>
+    horarioDisponivelAPartirDeAgora(h.horario, dataAula)
+  );
+
   useEffect(() => {
-    if (horarios.length > 0 && !horarios.some((h) => h.id === selectedHorarioId)) {
-      setSelectedHorarioId(horarios[0].id);
+    if (
+      horariosDisponiveis.length > 0 &&
+      !horariosDisponiveis.some((h) => h.id === selectedHorarioId)
+    ) {
+      setSelectedHorarioId(horariosDisponiveis[0].id);
     }
-  }, [horarios, selectedHorarioId]);
+  }, [horariosDisponiveis, selectedHorarioId]);
 
   const reservasHorarioSelecionado = reservasAtivas.filter(
     (r) => r.horario_id === selectedHorarioId
@@ -138,7 +146,7 @@ export function PainelBike() {
       )}
 
       {/* Inscrição rápida com Autocomplete no horário selecionado */}
-      {horarios.length > 0 && (
+      {horariosDisponiveis.length > 0 && (
         <Card highlight="orange" className="p-5">
           <form onSubmit={handleMarcarAluno} className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
             <div className="lg:col-span-4">
@@ -150,7 +158,7 @@ export function PainelBike() {
                 onChange={(e) => setSelectedHorarioId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-brand-surface border border-brand-border text-white focus:outline-none focus:border-brand-orange"
               >
-                {horarios.map((h) => {
+                {horariosDisponiveis.map((h) => {
                   const count = reservasAtivas.filter((r) => r.horario_id === h.id).length;
                   return (
                     <option key={h.id} value={h.id}>
@@ -192,16 +200,20 @@ export function PainelBike() {
       )}
 
       {/* Visão Agenda por Horário */}
-      {horarios.length === 0 ? (
+      {horariosDisponiveis.length === 0 ? (
         <Card className="p-8 text-center space-y-3">
-          <p className="text-zinc-300 font-semibold">Nenhum horário de bike ativo configurado.</p>
+          <p className="text-zinc-300 font-semibold">
+            {horarios.length === 0
+              ? 'Nenhum horário de bike ativo configurado.'
+              : 'Não há mais aulas de bike disponíveis a partir do horário atual para esta data.'}
+          </p>
           <Link to="/adm/configuracoes">
             <Button variant="secondary">Configurar Horários de Bike</Button>
           </Link>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {horarios.map((h) => {
+          {horariosDisponiveis.map((h) => {
             const lista = reservasAtivas.filter((r) => r.horario_id === h.id);
             const ocupadas = lista.length;
             const lotado = ocupadas >= capacidade;
