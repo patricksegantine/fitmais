@@ -1,0 +1,225 @@
+import {
+  Aluno,
+  Equipamento,
+  Ficha,
+  FichaDivisao,
+  FichaItem,
+  Perfil,
+  SessaoItemLog,
+  SessaoTreino,
+} from '../types/database';
+
+export interface DemoDatabase {
+  perfis: Perfil[];
+  alunos: Aluno[];
+  equipamentos: Equipamento[];
+  fichas: Ficha[];
+  ficha_divisoes: FichaDivisao[];
+  ficha_itens: FichaItem[];
+  sessoes_treino: SessaoTreino[];
+  sessao_itens_log: SessaoItemLog[];
+}
+
+const STORAGE_KEY = 'fitmais_demo_db_v1';
+export const DEMO_EVENT = 'fitmais:demo-db-updated';
+
+const now = new Date().toISOString();
+const twentyMinAgo = new Date(Date.now() - 20 * 60 * 1000).toISOString();
+const twelveMinAgo = new Date(Date.now() - 12 * 60 * 1000).toISOString();
+const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+
+const INITIAL_DEMO_DB: DemoDatabase = {
+  perfis: [
+    { id: '11111111-1111-1111-1111-111111111100', nome: 'Recepção Central', role: 'admin', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111101', nome: 'Carlos Silva', role: 'treinador', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111102', nome: 'Marina Costa', role: 'treinador', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111103', nome: 'Rafael Mendes', role: 'treinador', ativo: true, em_turno: false, created_at: now },
+  ],
+  equipamentos: [
+    { id: '22222222-2222-2222-2222-222222222201', nome: 'Supino Reto Barra', codigo_aparelho: 'EQ-01', grupo_muscular: 'Peito', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222202', nome: 'Crucifixo Máquina (Peck Deck)', codigo_aparelho: 'EQ-02', grupo_muscular: 'Peito', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222203', nome: 'Puxada Frontal Polia', codigo_aparelho: 'EQ-03', grupo_muscular: 'Costas', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222204', nome: 'Remada Baixa Triângulo', codigo_aparelho: 'EQ-04', grupo_muscular: 'Costas', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222205', nome: 'Leg Press 45°', codigo_aparelho: 'EQ-05', grupo_muscular: 'Pernas', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222206', nome: 'Cadeira Extensora', codigo_aparelho: 'EQ-06', grupo_muscular: 'Pernas', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222207', nome: 'Mesa Flexora', codigo_aparelho: 'EQ-07', grupo_muscular: 'Pernas', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222208', nome: 'Desenvolvimento Halteres', codigo_aparelho: 'EQ-08', grupo_muscular: 'Ombros', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222209', nome: 'Rosca Direta Barra W', codigo_aparelho: 'EQ-09', grupo_muscular: 'Bíceps', ativo: true, created_at: now },
+    { id: '22222222-2222-2222-2222-222222222210', nome: 'Tríceps Corda Polia', codigo_aparelho: 'EQ-10', grupo_muscular: 'Tríceps', ativo: true, created_at: now },
+  ],
+  alunos: [
+    {
+      id: '33333333-3333-3333-3333-333333333301',
+      nome: 'João Pedro Almeida',
+      cpf: '111.222.333-44',
+      telefone: '(11) 99123-4567',
+      observacoes_medicas: 'Condromalácia patelar no joelho direito — evitar sobrecarga excessiva no Leg Press.',
+      status: 'ativo',
+      created_at: now,
+    },
+    { id: '33333333-3333-3333-3333-333333333302', nome: 'Fernanda Oliveira', cpf: '222.333.444-55', telefone: '(11) 98765-4321', observacoes_medicas: null, status: 'ativo', created_at: now },
+    { id: '33333333-3333-3333-3333-333333333303', nome: 'Lucas Ferreira', cpf: '333.444.555-66', telefone: '(11) 97654-3210', observacoes_medicas: null, status: 'ativo', created_at: now },
+    { id: '33333333-3333-3333-3333-333333333304', nome: 'Beatriz Santos', cpf: '444.555.666-77', telefone: '(11) 96543-2109', observacoes_medicas: null, status: 'ativo', created_at: now },
+    { id: '33333333-3333-3333-3333-333333333305', nome: 'Gabriel Souza', cpf: '555.666.777-88', telefone: '(11) 95432-1098', observacoes_medicas: null, status: 'ativo', created_at: now },
+  ],
+  fichas: [
+    { id: '44444444-4444-4444-4444-444444444401', aluno_id: '33333333-3333-3333-3333-333333333301', objetivo: 'Hipertrofia com proteção articular', ativa: true, created_at: now },
+    { id: '44444444-4444-4444-4444-444444444402', aluno_id: '33333333-3333-3333-3333-333333333302', objetivo: 'Condicionamento e tônus muscular', ativa: true, created_at: now },
+    { id: '44444444-4444-4444-4444-444444444403', aluno_id: '33333333-3333-3333-3333-333333333303', objetivo: 'Hipertrofia Geral ABC', ativa: true, created_at: now },
+  ],
+  ficha_divisoes: [
+    { id: '55555555-5555-5555-5555-555555555501', ficha_id: '44444444-4444-4444-4444-444444444401', letra: 'A', descricao: 'Peito, Ombro e Tríceps', ordem: 1 },
+    { id: '55555555-5555-5555-5555-555555555502', ficha_id: '44444444-4444-4444-4444-444444444401', letra: 'B', descricao: 'Costas, Bíceps e Pernas', ordem: 2 },
+    { id: '55555555-5555-5555-5555-555555555503', ficha_id: '44444444-4444-4444-4444-444444444402', letra: 'A', descricao: 'Superiores Completo', ordem: 1 },
+    { id: '55555555-5555-5555-5555-555555555504', ficha_id: '44444444-4444-4444-4444-444444444402', letra: 'B', descricao: 'Inferiores Foco Posterior', ordem: 2 },
+    { id: '55555555-5555-5555-5555-555555555505', ficha_id: '44444444-4444-4444-4444-444444444403', letra: 'A', descricao: 'Peito e Tríceps', ordem: 1 },
+    { id: '55555555-5555-5555-5555-555555555506', ficha_id: '44444444-4444-4444-4444-444444444403', letra: 'B', descricao: 'Costas e Bíceps', ordem: 2 },
+    { id: '55555555-5555-5555-5555-555555555507', ficha_id: '44444444-4444-4444-4444-444444444403', letra: 'C', descricao: 'Pernas e Ombros', ordem: 3 },
+  ],
+  ficha_itens: [
+    { id: '66666666-6666-6666-6666-666666666601', divisao_id: '55555555-5555-5555-5555-555555555501', equipamento_id: '22222222-2222-2222-2222-222222222201', ordem: 1, series: 4, repeticoes: '10-12', carga_kg: 40, observacao: 'Cadência controlada' },
+    { id: '66666666-6666-6666-6666-666666666602', divisao_id: '55555555-5555-5555-5555-555555555501', equipamento_id: '22222222-2222-2222-2222-222222222202', ordem: 2, series: 3, repeticoes: '12', carga_kg: 35, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666603', divisao_id: '55555555-5555-5555-5555-555555555501', equipamento_id: '22222222-2222-2222-2222-222222222208', ordem: 3, series: 3, repeticoes: '12', carga_kg: 14, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666604', divisao_id: '55555555-5555-5555-5555-555555555501', equipamento_id: '22222222-2222-2222-2222-222222222210', ordem: 4, series: 3, repeticoes: '15', carga_kg: 25, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666605', divisao_id: '55555555-5555-5555-5555-555555555502', equipamento_id: '22222222-2222-2222-2222-222222222203', ordem: 1, series: 4, repeticoes: '10-12', carga_kg: 45, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666606', divisao_id: '55555555-5555-5555-5555-555555555502', equipamento_id: '22222222-2222-2222-2222-222222222204', ordem: 2, series: 3, repeticoes: '12', carga_kg: 40, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666607', divisao_id: '55555555-5555-5555-5555-555555555502', equipamento_id: '22222222-2222-2222-2222-222222222206', ordem: 3, series: 3, repeticoes: '15', carga_kg: 30, observacao: 'Amplitude reduzida por orientação' },
+    { id: '66666666-6666-6666-6666-666666666608', divisao_id: '55555555-5555-5555-5555-555555555503', equipamento_id: '22222222-2222-2222-2222-222222222203', ordem: 1, series: 3, repeticoes: '12', carga_kg: 30, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666609', divisao_id: '55555555-5555-5555-5555-555555555504', equipamento_id: '22222222-2222-2222-2222-222222222205', ordem: 1, series: 4, repeticoes: '12', carga_kg: 90, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666610', divisao_id: '55555555-5555-5555-5555-555555555505', equipamento_id: '22222222-2222-2222-2222-222222222201', ordem: 1, series: 4, repeticoes: '10', carga_kg: 50, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666611', divisao_id: '55555555-5555-5555-5555-555555555506', equipamento_id: '22222222-2222-2222-2222-222222222203', ordem: 1, series: 4, repeticoes: '10', carga_kg: 55, observacao: null },
+    { id: '66666666-6666-6666-6666-666666666612', divisao_id: '55555555-5555-5555-5555-555555555507', equipamento_id: '22222222-2222-2222-2222-222222222205', ordem: 1, series: 4, repeticoes: '12', carga_kg: 120, observacao: null },
+  ],
+  sessoes_treino: [
+    // Sessão finalizada anterior para testar rotação automática A -> B
+    {
+      id: '77777777-7777-7777-7777-777777777700',
+      aluno_id: '33333333-3333-3333-3333-333333333303',
+      treinador_id: '11111111-1111-1111-1111-111111111101',
+      divisao_id: '55555555-5555-5555-5555-555555555505',
+      is_customizado: false,
+      motivo_customizacao: null,
+      status: 'finalizado',
+      inicio_em: twoDaysAgo,
+      fim_em: twoDaysAgo,
+    },
+    // Duas sessões ativas para o treinador Carlos Silva demonstrar o painel 2x2 logo ao abrir
+    {
+      id: '77777777-7777-7777-7777-777777777701',
+      aluno_id: '33333333-3333-3333-3333-333333333301',
+      treinador_id: '11111111-1111-1111-1111-111111111101',
+      divisao_id: '55555555-5555-5555-5555-555555555501',
+      is_customizado: false,
+      motivo_customizacao: null,
+      status: 'ativo',
+      inicio_em: twentyMinAgo,
+      fim_em: null,
+    },
+    {
+      id: '77777777-7777-7777-7777-777777777702',
+      aluno_id: '33333333-3333-3333-3333-333333333302',
+      treinador_id: '11111111-1111-1111-1111-111111111101',
+      divisao_id: '55555555-5555-5555-5555-555555555504',
+      is_customizado: false,
+      motivo_customizacao: null,
+      status: 'ativo',
+      inicio_em: twelveMinAgo,
+      fim_em: null,
+    },
+  ],
+  sessao_itens_log: [
+    {
+      id: '88888888-8888-8888-8888-888888888801',
+      sessao_id: '77777777-7777-7777-7777-777777777701',
+      ficha_item_id: '66666666-6666-6666-6666-666666666601',
+      equipamento_id: '22222222-2222-2222-2222-222222222201',
+      ordem: 1,
+      series: 4,
+      repeticoes: '10-12',
+      carga_utilizada_kg: 40,
+      observacao: 'Cadência controlada',
+      concluido: true,
+      concluido_em: twelveMinAgo,
+    },
+    {
+      id: '88888888-8888-8888-8888-888888888802',
+      sessao_id: '77777777-7777-7777-7777-777777777701',
+      ficha_item_id: '66666666-6666-6666-6666-666666666602',
+      equipamento_id: '22222222-2222-2222-2222-222222222202',
+      ordem: 2,
+      series: 3,
+      repeticoes: '12',
+      carga_utilizada_kg: 35,
+      observacao: null,
+      concluido: false,
+      concluido_em: null,
+    },
+    {
+      id: '88888888-8888-8888-8888-888888888803',
+      sessao_id: '77777777-7777-7777-7777-777777777701',
+      ficha_item_id: '66666666-6666-6666-6666-666666666603',
+      equipamento_id: '22222222-2222-2222-2222-222222222208',
+      ordem: 3,
+      series: 3,
+      repeticoes: '12',
+      carga_utilizada_kg: 14,
+      observacao: null,
+      concluido: false,
+      concluido_em: null,
+    },
+    {
+      id: '88888888-8888-8888-8888-888888888804',
+      sessao_id: '77777777-7777-7777-7777-777777777701',
+      ficha_item_id: '66666666-6666-6666-6666-666666666604',
+      equipamento_id: '22222222-2222-2222-2222-222222222210',
+      ordem: 4,
+      series: 3,
+      repeticoes: '15',
+      carga_utilizada_kg: 25,
+      observacao: null,
+      concluido: false,
+      concluido_em: null,
+    },
+    {
+      id: '88888888-8888-8888-8888-888888888805',
+      sessao_id: '77777777-7777-7777-7777-777777777702',
+      ficha_item_id: '66666666-6666-6666-6666-666666666609',
+      equipamento_id: '22222222-2222-2222-2222-222222222205',
+      ordem: 1,
+      series: 4,
+      repeticoes: '12',
+      carga_utilizada_kg: 90,
+      observacao: null,
+      concluido: false,
+      concluido_em: null,
+    },
+  ],
+};
+
+export function getDemoDb(): DemoDatabase {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));
+    return structuredClone(INITIAL_DEMO_DB);
+  }
+  try {
+    return JSON.parse(raw) as DemoDatabase;
+  } catch {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));
+    return structuredClone(INITIAL_DEMO_DB);
+  }
+}
+
+export function saveDemoDb(db: DemoDatabase): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  window.dispatchEvent(new CustomEvent(DEMO_EVENT));
+}
+
+export function resetDemoDb(): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));
+  window.dispatchEvent(new CustomEvent(DEMO_EVENT));
+}
+
+export function newId(): string {
+  return crypto.randomUUID();
+}

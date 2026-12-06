@@ -1,0 +1,99 @@
+export type UserRole = 'admin' | 'recepcao' | 'treinador';
+export type AlunoStatus = 'ativo' | 'inativo' | 'inadimplente';
+export type SessaoStatus = 'ativo' | 'finalizado' | 'cancelado';
+
+export interface Perfil {
+  id: string;
+  nome: string;
+  role: UserRole;
+  ativo: boolean;
+  em_turno: boolean;
+  created_at: string;
+}
+
+export interface Aluno {
+  id: string;
+  nome: string;
+  cpf: string | null;
+  telefone: string | null;
+  observacoes_medicas: string | null;
+  status: AlunoStatus;
+  created_at: string;
+}
+
+export interface Equipamento {
+  id: string;
+  nome: string;
+  codigo_aparelho: string | null;
+  grupo_muscular: string;
+  ativo: boolean;
+  created_at: string;
+}
+
+export interface Ficha {
+  id: string;
+  aluno_id: string;
+  objetivo: string | null;
+  ativa: boolean;
+  created_at: string;
+}
+
+export interface FichaDivisao {
+  id: string;
+  ficha_id: string;
+  letra: string;
+  descricao: string | null;
+  ordem: number;
+}
+
+export interface FichaItem {
+  id: string;
+  divisao_id: string;
+  equipamento_id: string;
+  ordem: number;
+  series: number;
+  repeticoes: string;
+  carga_kg: number;
+  observacao: string | null;
+  equipamento?: Equipamento;
+}
+
+export interface SessaoTreino {
+  id: string;
+  aluno_id: string;
+  treinador_id: string;
+  divisao_id: string | null;
+  is_customizado: boolean;
+  motivo_customizacao: string | null;
+  status: SessaoStatus;
+  inicio_em: string;
+  fim_em: string | null;
+  // Relações populadas na UI
+  aluno?: Aluno;
+  treinador?: Perfil;
+  divisao?: FichaDivisao;
+  itens?: SessaoItemLog[];
+}
+
+export interface SessaoItemLog {
+  id: string;
+  sessao_id: string;
+  ficha_item_id: string | null;
+  equipamento_id: string;
+  ordem: number;
+  series: number;
+  repeticoes: string;
+  carga_utilizada_kg: number;
+  observacao: string | null;
+  concluido: boolean;
+  concluido_em: string | null;
+  equipamento?: Equipamento;
+}
+
+export interface TreinadorCapacidade {
+  treinador: Perfil;
+  sessoesAtivas: SessaoTreino[];
+  ocupacao: number;
+  limite: number;
+  lotado: boolean;
+}
