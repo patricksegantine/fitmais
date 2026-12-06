@@ -100,14 +100,38 @@ export interface TreinadorCapacidade {
   lotado: boolean;
 }
 
+export interface BikeHorario {
+  id: string;
+  horario: string;
+  titulo: string;
+  ativo: boolean;
+  ordem: number;
+}
+
 export interface BikeReserva {
   id: string;
   aluno_id: string;
   sessao_treino_id: string | null;
+  horario_id: string | null;
+  data_aula: string;
   status: 'ativo' | 'finalizado';
   created_at: string;
   finalizado_em: string | null;
   aluno?: Aluno;
+  horario?: BikeHorario;
+}
+
+export interface AcademiaHorarioDia {
+  dia_semana: number; // 0 = Domingo .. 6 = Sábado
+  aberto: boolean;
+  hora_abertura: string;
+  hora_fechamento: string;
+}
+
+export interface AcademiaFeriado {
+  id: string;
+  data: string; // YYYY-MM-DD
+  descricao: string;
 }
 
 export interface UltimaSessaoResumo {

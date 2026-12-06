@@ -154,17 +154,14 @@ export function ModalHistoricoAluno({ open, onClose, alunoId, alunoNome, limit }
                     <div className="flex items-center gap-2">
                       <Calendar className="w-3.5 h-3.5 text-zinc-400" />
                       <span className="text-sm font-semibold text-white">
-                        {new Date(b.created_at).toLocaleDateString('pt-BR')}
+                        {new Date(`${b.data_aula}T12:00:00`).toLocaleDateString('pt-BR')}
                       </span>
-                      <span className="text-xs text-zinc-400">
-                        às{' '}
-                        {new Date(b.created_at).toLocaleTimeString('pt-BR', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                      {b.horario && (
+                        <Badge color="orange">{b.horario.horario}</Badge>
+                      )}
                     </div>
                     <p className="text-xs text-zinc-400 mt-0.5">
+                      {b.horario?.titulo ? `${b.horario.titulo} • ` : ''}
                       {b.sessao_treino_id
                         ? 'Vinculada ao check-in de musculação'
                         : 'Participação avulsa na aula de bike'}

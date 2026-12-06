@@ -104,11 +104,11 @@ export function DashboardRecepcao() {
           </div>
           <div>
             <p className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
-              Sessão de Bike
+              Agenda de Bike
             </p>
             <p className="text-2xl font-bold text-white">
-              {bike.ocupadas}/{bike.capacidade}{' '}
-              <span className="text-xs font-normal text-zinc-400">bikes</span>
+              {bike.ocupadas}/{bike.totalVagasDia}{' '}
+              <span className="text-xs font-normal text-zinc-400">hoje</span>
             </p>
           </div>
         </Card>

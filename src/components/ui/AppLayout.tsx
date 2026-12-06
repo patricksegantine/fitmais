@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   RotateCcw,
+  Settings,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -76,11 +77,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   // Layout Desktop (ADM / Recepção)
   const navItems = [
     { to: '/adm', label: 'Recepção / Check-in', icon: LayoutDashboard, end: true },
-    { to: '/adm/bike', label: 'Sessão de Bike', icon: Bike },
+    { to: '/adm/bike', label: 'Agenda de Bike', icon: Bike },
     { to: '/adm/alunos', label: 'Alunos', icon: Users },
     { to: '/adm/fichas', label: 'Fichas de Treino', icon: ClipboardList },
     { to: '/adm/treinadores', label: 'Treinadores', icon: UserCheck },
     { to: '/adm/equipamentos', label: 'Equipamentos', icon: Dumbbell },
+    { to: '/adm/configuracoes', label: 'Configurações', icon: Settings },
   ];
 
   return (

@@ -41,6 +41,7 @@ export function ModalCheckinAluno({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [incluirBike, setIncluirBike] = useState(false);
+  const [bikeHorarioId, setBikeHorarioId] = useState('');
   const bike = useBikeStatus();
 
   useEffect(() => {
@@ -51,6 +52,7 @@ export function ModalCheckinAluno({
     setDivisaoId('');
     setSugeridaId(null);
     setIncluirBike(false);
+    setBikeHorarioId('');
     bike.refresh();
     setTreinadorId(
       initialTreinadorId ??
@@ -93,11 +95,17 @@ export function ModalCheckinAluno({
     setError(null);
     setSubmitting(true);
     try {
+      if (incluirBike && !bikeHorarioId) {
+        setError('Selecione o horário da aula de bike.');
+        setSubmitting(false);
+        return;
+      }
       await realizarCheckin({
         alunoId,
         treinadorId,
         divisaoId: divisaoId || null,
         incluirBike,
+        bikeHorarioId: incluirBike ? bikeHorarioId : null,
       });
       onSuccess();
       onClose();
@@ -236,9 +244,9 @@ export function ModalCheckinAluno({
           </div>
         )}
 
-        {/* Opção de Aula de Bike no Check-in */}
+        {/* Opção de Aula de Bike no Check-in com escolha de horário */}
         <div
-          className={`p-4 rounded-xl border transition-colors ${
+          className={`p-4 rounded-xl border transition-colors space-y-3 ${
             incluirBike
               ? 'bg-brand-orange/15 border-brand-orange'
               : 'bg-brand-surface border-brand-border'
@@ -248,9 +256,19 @@ export function ModalCheckinAluno({
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"
-                disabled={bike.lotado}
+                disabled={bike.horarios.length === 0}
                 checked={incluirBike}
-                onChange={(e) => setIncluirBike(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIncluirBike(checked);
+                  if (checked && !bikeHorarioId) {
+                    const primeiroLivre = bike.horarios.find((h) => {
+                      const count = bike.reservasAtivas.filter((r) => r.horario_id === h.id).length;
+                      return count < bike.capacidade;
+                    });
+                    if (primeiroLivre) setBikeHorarioId(primeiroLivre.id);
+                  }
+                }}
                 className="w-5 h-5 rounded border-brand-border bg-brand-card text-brand-orange focus:ring-brand-orange disabled:opacity-50"
               />
               <div>
@@ -259,16 +277,46 @@ export function ModalCheckinAluno({
                   Participar da Aula de Bike?
                 </p>
                 <p className="text-xs text-zinc-400">
-                  {bike.lotado
-                    ? 'Sessão de bike lotada no momento'
-                    : `${bike.disponiveis} de ${bike.capacidade} bikes disponíveis`}
+                  {bike.horarios.length === 0
+                    ? 'Nenhum horário de bike configurado'
+                    : `${bike.horarios.length} horário(s) hoje • ${bike.capacidade} bikes por aula`}
                 </p>
               </div>
             </div>
-            <Badge color={bike.lotado ? 'red' : bike.disponiveis <= 3 ? 'amber' : 'green'}>
-              {bike.ocupadas}/{bike.capacidade}
+            <Badge color={bike.lotado ? 'red' : 'green'}>
+              {bike.ocupadas}/{bike.totalVagasDia} hoje
             </Badge>
           </label>
+
+          {incluirBike && bike.horarios.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+              {bike.horarios.map((h) => {
+                const count = bike.reservasAtivas.filter((r) => r.horario_id === h.id).length;
+                const lotadoHorario = count >= bike.capacidade;
+                const selected = bikeHorarioId === h.id;
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    disabled={lotadoHorario}
+                    onClick={() => setBikeHorarioId(h.id)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      lotadoHorario
+                        ? 'opacity-45 cursor-not-allowed bg-brand-card border-brand-border'
+                        : selected
+                        ? 'bg-brand-orange text-white border-brand-orange'
+                        : 'bg-brand-card border-brand-border text-zinc-200 hover:border-zinc-500'
+                    }`}
+                  >
+                    <p className="text-sm font-bold">{h.horario}</p>
+                    <p className={`text-[11px] truncate ${selected ? 'text-orange-100' : 'text-zinc-400'}`}>
+                      {count}/{bike.capacidade} bikes
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {error && (

@@ -1,5 +1,8 @@
 import {
+  AcademiaFeriado,
+  AcademiaHorarioDia,
   Aluno,
+  BikeHorario,
   BikeReserva,
   Equipamento,
   Ficha,
@@ -39,6 +42,9 @@ export function subscribeRealtime(onChange: () => void): () => void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sessao_itens_log' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'perfis' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'academia_config' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'academia_horarios' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'academia_feriados' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bike_horarios' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'bike_reservas' }, onChange)
     .subscribe();
 
@@ -550,8 +556,9 @@ export async function realizarCheckin(params: {
   treinadorId: string;
   divisaoId: string | null;
   incluirBike?: boolean;
+  bikeHorarioId?: string | null;
 }): Promise<SessaoTreino> {
-  const { alunoId, treinadorId, divisaoId, incluirBike } = params;
+  const { alunoId, treinadorId, divisaoId, incluirBike, bikeHorarioId } = params;
 
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
@@ -603,10 +610,13 @@ export async function realizarCheckin(params: {
       }
     }
 
-    if (incluirBike) {
-      const bikesAtivas = db.bike_reservas.filter((b) => b.status === 'ativo');
+    if (incluirBike && bikeHorarioId) {
+      const hoje = new Date().toISOString().slice(0, 10);
+      const bikesAtivas = db.bike_reservas.filter(
+        (b) => b.status === 'ativo' && b.data_aula === hoje && b.horario_id === bikeHorarioId
+      );
       if (bikesAtivas.length >= db.capacidade_bikes) {
-        throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes da sessão já estão ocupadas.`);
+        throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes deste horário já estão ocupadas.`);
       }
       const jaNaBike = bikesAtivas.some((b) => b.aluno_id === alunoId);
       if (!jaNaBike) {
@@ -614,6 +624,8 @@ export async function realizarCheckin(params: {
           id: newId(),
           aluno_id: alunoId,
           sessao_treino_id: novaSessao.id,
+          horario_id: bikeHorarioId,
+          data_aula: hoje,
           status: 'ativo',
           created_at: new Date().toISOString(),
           finalizado_em: null,
@@ -664,8 +676,9 @@ export async function realizarCheckin(params: {
     }
   }
 
-  if (incluirBike) {
-    await reservarBike(alunoId, sessao.id);
+  if (incluirBike && bikeHorarioId) {
+    const hoje = new Date().toISOString().slice(0, 10);
+    await reservarBike(alunoId, bikeHorarioId, hoje, sessao.id);
   }
 
   return sessao;
@@ -955,42 +968,193 @@ export async function listarUltimasSessoesPorAluno(): Promise<Record<string, Ult
 }
 
 // ============================================================================
-// SESSÃO DE BIKE (CAPACIDADE CONFIGURÁVEL + RESERVAS)
+// CONFIGURAÇÕES GERAIS (HORÁRIOS, FERIADOS E GRADE DE BIKE)
+// ============================================================================
+
+export async function listarHorariosAcademia(): Promise<AcademiaHorarioDia[]> {
+  if (useDemoMode() || !supabase) {
+    return getDemoDb().academia_horarios.slice().sort((a, b) => a.dia_semana - b.dia_semana);
+  }
+  const { data, error } = await supabase
+    .from('academia_horarios')
+    .select('*')
+    .order('dia_semana');
+  if (error) throw error;
+  return (data ?? []) as AcademiaHorarioDia[];
+}
+
+export async function salvarHorarioAcademia(horario: AcademiaHorarioDia): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.academia_horarios = db.academia_horarios.map((h) =>
+      h.dia_semana === horario.dia_semana ? horario : h
+    );
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('academia_horarios').upsert(horario);
+  if (error) throw error;
+}
+
+export async function listarFeriados(): Promise<AcademiaFeriado[]> {
+  if (useDemoMode() || !supabase) {
+    return getDemoDb()
+      .academia_feriados.slice()
+      .sort((a, b) => a.data.localeCompare(b.data));
+  }
+  const { data, error } = await supabase
+    .from('academia_feriados')
+    .select('*')
+    .order('data');
+  if (error) throw error;
+  return (data ?? []) as AcademiaFeriado[];
+}
+
+export async function adicionarFeriado(data: string, descricao: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    if (db.academia_feriados.some((f) => f.data === data)) {
+      throw new Error('Já existe um feriado cadastrado nesta data.');
+    }
+    db.academia_feriados.push({ id: newId(), data, descricao });
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('academia_feriados').insert({ data, descricao });
+  if (error) throw new Error(error.message);
+}
+
+export async function removerFeriado(id: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.academia_feriados = db.academia_feriados.filter((f) => f.id !== id);
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('academia_feriados').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function listarHorariosBike(apenasAtivos = false): Promise<BikeHorario[]> {
+  if (useDemoMode() || !supabase) {
+    const list = getDemoDb()
+      .bike_horarios.slice()
+      .sort((a, b) => a.horario.localeCompare(b.horario));
+    return apenasAtivos ? list.filter((h) => h.ativo) : list;
+  }
+  let query = supabase.from('bike_horarios').select('*').order('horario');
+  if (apenasAtivos) query = query.eq('ativo', true);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []) as BikeHorario[];
+}
+
+export async function adicionarHorarioBike(horario: string, titulo: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_horarios.push({
+      id: newId(),
+      horario,
+      titulo: titulo.trim() || 'Aula de Bike',
+      ativo: true,
+      ordem: db.bike_horarios.length + 1,
+    });
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('bike_horarios').insert({
+    horario,
+    titulo: titulo.trim() || 'Aula de Bike',
+    ativo: true,
+  });
+  if (error) throw error;
+}
+
+export async function toggleHorarioBike(id: string, ativo: boolean): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_horarios = db.bike_horarios.map((h) => (h.id === id ? { ...h, ativo } : h));
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('bike_horarios').update({ ativo }).eq('id', id);
+  if (error) throw error;
+}
+
+export async function removerHorarioBike(id: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_horarios = db.bike_horarios.filter((h) => h.id !== id);
+    saveDemoDb(db);
+    return;
+  }
+  const { error } = await supabase.from('bike_horarios').delete().eq('id', id);
+  if (error) throw error;
+}
+
+// ============================================================================
+// SESSÃO DE BIKE / AGENDA DO DIA (CAPACIDADE CONFIGURÁVEL + RESERVAS)
 // ============================================================================
 
 export interface StatusBike {
   capacidade: number;
+  horarios: BikeHorario[];
   reservasAtivas: BikeReserva[];
+  feriadoHoje: AcademiaFeriado | null;
+  funcionamentoHoje: AcademiaHorarioDia | null;
 }
 
-export async function obterStatusBike(): Promise<StatusBike> {
+export async function obterStatusBike(dataAula?: string): Promise<StatusBike> {
+  const dataRef = dataAula || new Date().toISOString().slice(0, 10);
+  const diaSemana = new Date(`${dataRef}T12:00:00`).getDay();
+
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
     return {
       capacidade: db.capacidade_bikes,
+      horarios: db.bike_horarios
+        .filter((h) => h.ativo)
+        .sort((a, b) => a.horario.localeCompare(b.horario)),
       reservasAtivas: db.bike_reservas
-        .filter((b) => b.status === 'ativo')
+        .filter((b) => b.status === 'ativo' && b.data_aula === dataRef)
         .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
         .map((b) => ({
           ...b,
           aluno: db.alunos.find((a) => a.id === b.aluno_id),
+          horario: db.bike_horarios.find((h) => h.id === b.horario_id),
         })),
+      feriadoHoje: db.academia_feriados.find((f) => f.data === dataRef) ?? null,
+      funcionamentoHoje:
+        db.academia_horarios.find((h) => h.dia_semana === diaSemana) ?? null,
     };
   }
 
-  const [{ data: cfg }, { data: reservas, error }] = await Promise.all([
+  const [
+    { data: cfg },
+    { data: horarios },
+    { data: reservas, error },
+    { data: feriado },
+    { data: funcDia },
+  ] = await Promise.all([
     supabase.from('academia_config').select('capacidade_bikes').eq('id', 1).maybeSingle(),
+    supabase.from('bike_horarios').select('*').eq('ativo', true).order('horario'),
     supabase
       .from('bike_reservas')
-      .select('*, aluno:alunos(*)')
+      .select('*, aluno:alunos(*), horario:bike_horarios(*)')
       .eq('status', 'ativo')
+      .eq('data_aula', dataRef)
       .order('created_at', { ascending: true }),
+    supabase.from('academia_feriados').select('*').eq('data', dataRef).maybeSingle(),
+    supabase.from('academia_horarios').select('*').eq('dia_semana', diaSemana).maybeSingle(),
   ]);
 
   if (error) throw error;
   return {
     capacidade: cfg?.capacidade_bikes ?? 15,
+    horarios: (horarios ?? []) as BikeHorario[],
     reservasAtivas: (reservas ?? []) as BikeReserva[],
+    feriadoHoje: (feriado as AcademiaFeriado | null) ?? null,
+    funcionamentoHoje: (funcDia as AcademiaHorarioDia | null) ?? null,
   };
 }
 
@@ -1009,20 +1173,31 @@ export async function atualizarCapacidadeBikes(capacidade: number): Promise<void
   if (error) throw error;
 }
 
-export async function reservarBike(alunoId: string, sessaoTreinoId?: string): Promise<void> {
+export async function reservarBike(
+  alunoId: string,
+  horarioId: string,
+  dataAula?: string,
+  sessaoTreinoId?: string
+): Promise<void> {
+  const dataRef = dataAula || new Date().toISOString().slice(0, 10);
+
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
-    const ativas = db.bike_reservas.filter((b) => b.status === 'ativo');
-    if (ativas.length >= db.capacidade_bikes) {
-      throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes já estão ocupadas.`);
+    const ativasNoHorario = db.bike_reservas.filter(
+      (b) => b.status === 'ativo' && b.data_aula === dataRef && b.horario_id === horarioId
+    );
+    if (ativasNoHorario.length >= db.capacidade_bikes) {
+      throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes deste horário já estão ocupadas.`);
     }
-    if (ativas.some((b) => b.aluno_id === alunoId)) {
-      throw new Error('Este aluno já está marcado na sessão de bike atual.');
+    if (ativasNoHorario.some((b) => b.aluno_id === alunoId)) {
+      throw new Error('Este aluno já está inscrito neste horário de bike.');
     }
     db.bike_reservas.push({
       id: newId(),
       aluno_id: alunoId,
       sessao_treino_id: sessaoTreinoId ?? null,
+      horario_id: horarioId,
+      data_aula: dataRef,
       status: 'ativo',
       created_at: new Date().toISOString(),
       finalizado_em: null,
@@ -1035,15 +1210,19 @@ export async function reservarBike(alunoId: string, sessaoTreinoId?: string): Pr
     .from('bike_reservas')
     .select('id')
     .eq('aluno_id', alunoId)
+    .eq('horario_id', horarioId)
+    .eq('data_aula', dataRef)
     .eq('status', 'ativo')
     .maybeSingle();
 
   if (existente) {
-    throw new Error('Este aluno já está marcado na sessão de bike atual.');
+    throw new Error('Este aluno já está inscrito neste horário de bike.');
   }
 
   const { error } = await supabase.from('bike_reservas').insert({
     aluno_id: alunoId,
+    horario_id: horarioId,
+    data_aula: dataRef,
     sessao_treino_id: sessaoTreinoId ?? null,
     status: 'ativo',
   });
@@ -1068,21 +1247,34 @@ export async function liberarBike(reservaId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function encerrarSessaoBike(): Promise<void> {
+export async function encerrarSessaoBike(horarioId?: string, dataAula?: string): Promise<void> {
   const agora = new Date().toISOString();
+  const dataRef = dataAula || agora.slice(0, 10);
+
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
     db.bike_reservas = db.bike_reservas.map((b) =>
-      b.status === 'ativo' ? { ...b, status: 'finalizado', finalizado_em: agora } : b
+      b.status === 'ativo' &&
+      b.data_aula === dataRef &&
+      (!horarioId || b.horario_id === horarioId)
+        ? { ...b, status: 'finalizado', finalizado_em: agora }
+        : b
     );
     saveDemoDb(db);
     return;
   }
 
-  const { error } = await supabase
+  let query = supabase
     .from('bike_reservas')
     .update({ status: 'finalizado', finalizado_em: agora })
-    .eq('status', 'ativo');
+    .eq('status', 'ativo')
+    .eq('data_aula', dataRef);
+
+  if (horarioId) {
+    query = query.eq('horario_id', horarioId);
+  }
+
+  const { error } = await query;
   if (error) throw error;
 }
 
@@ -1094,13 +1286,17 @@ export async function listarHistoricoBikeAluno(
     const db = getDemoDb();
     const lista = db.bike_reservas
       .filter((b) => b.aluno_id === alunoId)
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .map((b) => ({
+        ...b,
+        horario: db.bike_horarios.find((h) => h.id === b.horario_id),
+      }));
     return limit ? lista.slice(0, limit) : lista;
   }
 
   let query = supabase
     .from('bike_reservas')
-    .select('*')
+    .select('*, horario:bike_horarios(*)')
     .eq('aluno_id', alunoId)
     .order('created_at', { ascending: false });
 

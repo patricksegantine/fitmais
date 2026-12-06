@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { CadastroAlunos } from './pages/adm/CadastroAlunos';
 import { CadastroEquipamentos } from './pages/adm/CadastroEquipamentos';
 import { CadastroTreinadores } from './pages/adm/CadastroTreinadores';
+import { ConfiguracoesGerais } from './pages/adm/ConfiguracoesGerais';
 import { DashboardRecepcao } from './pages/adm/DashboardRecepcao';
 import { GestaoFichas } from './pages/adm/GestaoFichas';
 import { PainelBike } from './pages/adm/PainelBike';
@@ -106,6 +107,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
                 <PainelBike />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adm/configuracoes"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
+                <ConfiguracoesGerais />
               </ProtectedRoute>
             }
           />

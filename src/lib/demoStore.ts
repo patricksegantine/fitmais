@@ -1,5 +1,8 @@
 import {
+  AcademiaFeriado,
+  AcademiaHorarioDia,
   Aluno,
+  BikeHorario,
   BikeReserva,
   Equipamento,
   Ficha,
@@ -20,7 +23,10 @@ export interface DemoDatabase {
   sessoes_treino: SessaoTreino[];
   sessao_itens_log: SessaoItemLog[];
   capacidade_bikes: number;
+  bike_horarios: BikeHorario[];
   bike_reservas: BikeReserva[];
+  academia_horarios: AcademiaHorarioDia[];
+  academia_feriados: AcademiaFeriado[];
 }
 
 const STORAGE_KEY = 'fitmais_demo_db_v1';
@@ -201,11 +207,19 @@ const INITIAL_DEMO_DB: DemoDatabase = {
     },
   ],
   capacidade_bikes: 12,
+  bike_horarios: [
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01', horario: '06:00', titulo: 'Bike Manhã', ativo: true, ordem: 1 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb02', horario: '07:30', titulo: 'Bike Express', ativo: true, ordem: 2 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03', horario: '18:00', titulo: 'Bike Noite 1', ativo: true, ordem: 3 },
+    { id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb04', horario: '19:30', titulo: 'Bike Noite 2', ativo: true, ordem: 4 },
+  ],
   bike_reservas: [
     {
       id: '99999999-9999-9999-9999-999999999901',
       aluno_id: '33333333-3333-3333-3333-333333333302',
       sessao_treino_id: '77777777-7777-7777-7777-777777777702',
+      horario_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03',
+      data_aula: new Date().toISOString().slice(0, 10),
       status: 'ativo',
       created_at: twelveMinAgo,
       finalizado_em: null,
@@ -214,6 +228,8 @@ const INITIAL_DEMO_DB: DemoDatabase = {
       id: '99999999-9999-9999-9999-999999999902',
       aluno_id: '33333333-3333-3333-3333-333333333301',
       sessao_treino_id: null,
+      horario_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb01',
+      data_aula: twoDaysAgo.slice(0, 10),
       status: 'finalizado',
       created_at: twoDaysAgo,
       finalizado_em: twoDaysAgo,
@@ -222,10 +238,24 @@ const INITIAL_DEMO_DB: DemoDatabase = {
       id: '99999999-9999-9999-9999-999999999903',
       aluno_id: '33333333-3333-3333-3333-333333333303',
       sessao_treino_id: '77777777-7777-7777-7777-777777777700',
+      horario_id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbb03',
+      data_aula: twoDaysAgo.slice(0, 10),
       status: 'finalizado',
       created_at: twoDaysAgo,
       finalizado_em: twoDaysAgo,
     },
+  ],
+  academia_horarios: [
+    { dia_semana: 0, aberto: false, hora_abertura: '08:00', hora_fechamento: '11:00' },
+    { dia_semana: 1, aberto: true, hora_abertura: '05:00', hora_fechamento: '21:00' },
+    { dia_semana: 2, aberto: true, hora_abertura: '05:00', hora_fechamento: '21:00' },
+    { dia_semana: 3, aberto: true, hora_abertura: '05:00', hora_fechamento: '21:00' },
+    { dia_semana: 4, aberto: true, hora_abertura: '05:00', hora_fechamento: '21:00' },
+    { dia_semana: 5, aberto: true, hora_abertura: '05:00', hora_fechamento: '21:00' },
+    { dia_semana: 6, aberto: true, hora_abertura: '08:00', hora_fechamento: '11:00' },
+  ],
+  academia_feriados: [
+    { id: 'ffffffff-ffff-ffff-ffff-ffffffffffff', data: '2026-12-08', descricao: 'Feriado Municipal' },
   ],
 };
 
@@ -246,7 +276,14 @@ export function getDemoDb(): DemoDatabase {
         duracao_semanas: f.duracao_semanas ?? 6,
       })),
       capacidade_bikes: parsed.capacidade_bikes ?? INITIAL_DEMO_DB.capacidade_bikes,
-      bike_reservas: parsed.bike_reservas ?? INITIAL_DEMO_DB.bike_reservas,
+      bike_horarios: parsed.bike_horarios ?? INITIAL_DEMO_DB.bike_horarios,
+      bike_reservas: (parsed.bike_reservas ?? INITIAL_DEMO_DB.bike_reservas).map((b) => ({
+        ...b,
+        horario_id: b.horario_id ?? INITIAL_DEMO_DB.bike_horarios[2].id,
+        data_aula: b.data_aula ?? b.created_at.slice(0, 10),
+      })),
+      academia_horarios: parsed.academia_horarios ?? INITIAL_DEMO_DB.academia_horarios,
+      academia_feriados: parsed.academia_feriados ?? INITIAL_DEMO_DB.academia_feriados,
     };
   } catch {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));
