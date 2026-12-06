@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Bike, CheckCircle2, Sparkles } from 'lucide-react';
 import { useBikeStatus } from '../../hooks/useBikeStatus';
 import {
+  calcularProgressoFicha,
   FichaCompleta,
   listarAlunos,
   realizarCheckin,
@@ -169,16 +170,28 @@ export function ModalCheckinAluno({
 
         {alunoId && (
           <div className="p-4 rounded-xl bg-brand-surface border border-brand-border space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                 Divisão do Dia
               </span>
-              {sugeridaId && (
-                <Badge color="orange">
-                  <Sparkles className="w-3 h-3" />
-                  Sugerida automaticamente
-                </Badge>
-              )}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ficha && (() => {
+                  const prog = calcularProgressoFicha(ficha.ficha);
+                  return (
+                    <Badge color={prog.vencida ? 'red' : prog.ultimaSemana ? 'amber' : 'indigo'}>
+                      {prog.vencida
+                        ? `Semana ${prog.semanaAtual}/${prog.duracaoSemanas} • Renovar Ficha!`
+                        : `Semana ${prog.semanaAtual} de ${prog.duracaoSemanas}`}
+                    </Badge>
+                  );
+                })()}
+                {sugeridaId && (
+                  <Badge color="orange">
+                    <Sparkles className="w-3 h-3" />
+                    Sugerida automaticamente
+                  </Badge>
+                )}
+              </div>
             </div>
 
             {loadingSugestao ? (

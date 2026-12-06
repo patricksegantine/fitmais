@@ -30,6 +30,9 @@ const now = new Date().toISOString();
 const twentyMinAgo = new Date(Date.now() - 20 * 60 * 1000).toISOString();
 const twelveMinAgo = new Date(Date.now() - 12 * 60 * 1000).toISOString();
 const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+const twoWeeksAgoDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const fiveWeeksAgoDate = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+const sevenWeeksAgoDate = new Date(Date.now() - 49 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 const INITIAL_DEMO_DB: DemoDatabase = {
   perfis: [
@@ -66,9 +69,9 @@ const INITIAL_DEMO_DB: DemoDatabase = {
     { id: '33333333-3333-3333-3333-333333333305', nome: 'Gabriel Souza', cpf: '555.666.777-88', telefone: '(11) 95432-1098', observacoes_medicas: null, status: 'ativo', created_at: now },
   ],
   fichas: [
-    { id: '44444444-4444-4444-4444-444444444401', aluno_id: '33333333-3333-3333-3333-333333333301', objetivo: 'Hipertrofia com proteção articular', ativa: true, created_at: now },
-    { id: '44444444-4444-4444-4444-444444444402', aluno_id: '33333333-3333-3333-3333-333333333302', objetivo: 'Condicionamento e tônus muscular', ativa: true, created_at: now },
-    { id: '44444444-4444-4444-4444-444444444403', aluno_id: '33333333-3333-3333-3333-333333333303', objetivo: 'Hipertrofia Geral ABC', ativa: true, created_at: now },
+    { id: '44444444-4444-4444-4444-444444444401', aluno_id: '33333333-3333-3333-3333-333333333301', objetivo: 'Hipertrofia com proteção articular', ativa: true, data_inicio: twoWeeksAgoDate, duracao_semanas: 6, created_at: now },
+    { id: '44444444-4444-4444-4444-444444444402', aluno_id: '33333333-3333-3333-3333-333333333302', objetivo: 'Condicionamento e tônus muscular', ativa: true, data_inicio: fiveWeeksAgoDate, duracao_semanas: 6, created_at: now },
+    { id: '44444444-4444-4444-4444-444444444403', aluno_id: '33333333-3333-3333-3333-333333333303', objetivo: 'Hipertrofia Geral ABC', ativa: true, data_inicio: sevenWeeksAgoDate, duracao_semanas: 6, created_at: now },
   ],
   ficha_divisoes: [
     { id: '55555555-5555-5555-5555-555555555501', ficha_id: '44444444-4444-4444-4444-444444444401', letra: 'A', descricao: 'Peito, Ombro e Tríceps', ordem: 1 },
@@ -221,6 +224,11 @@ export function getDemoDb(): DemoDatabase {
     return {
       ...INITIAL_DEMO_DB,
       ...parsed,
+      fichas: (parsed.fichas ?? INITIAL_DEMO_DB.fichas).map((f) => ({
+        ...f,
+        data_inicio: f.data_inicio ?? f.created_at.slice(0, 10),
+        duracao_semanas: f.duracao_semanas ?? 6,
+      })),
       capacidade_bikes: parsed.capacidade_bikes ?? INITIAL_DEMO_DB.capacidade_bikes,
       bike_reservas: parsed.bike_reservas ?? INITIAL_DEMO_DB.bike_reservas,
     };

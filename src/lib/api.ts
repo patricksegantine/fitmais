@@ -255,7 +255,35 @@ export async function buscarFichaAtivaAluno(alunoId: string): Promise<FichaCompl
   };
 }
 
-export async function criarFichaParaAluno(alunoId: string, objetivo: string): Promise<Ficha> {
+export interface ProgressoFicha {
+  semanaAtual: number;
+  duracaoSemanas: number;
+  vencida: boolean;
+  ultimaSemana: boolean;
+}
+
+export function calcularProgressoFicha(ficha: Pick<Ficha, 'data_inicio' | 'duracao_semanas' | 'created_at'>): ProgressoFicha {
+  const inicioStr = ficha.data_inicio || ficha.created_at.slice(0, 10);
+  const inicio = new Date(`${inicioStr}T00:00:00`);
+  const hoje = new Date();
+  const dias = Math.max(0, Math.floor((hoje.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24)));
+  const duracaoSemanas = ficha.duracao_semanas || 6;
+  const semanaAtual = Math.floor(dias / 7) + 1;
+  return {
+    semanaAtual,
+    duracaoSemanas,
+    vencida: semanaAtual > duracaoSemanas,
+    ultimaSemana: semanaAtual === duracaoSemanas,
+  };
+}
+
+export async function criarFichaParaAluno(
+  alunoId: string,
+  objetivo: string,
+  dataInicio?: string,
+  duracaoSemanas = 6
+): Promise<Ficha> {
+  const inicio = dataInicio || new Date().toISOString().slice(0, 10);
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
     db.fichas = db.fichas.map((f) => (f.aluno_id === alunoId ? { ...f, ativa: false } : f));
@@ -264,6 +292,8 @@ export async function criarFichaParaAluno(alunoId: string, objetivo: string): Pr
       aluno_id: alunoId,
       objetivo,
       ativa: true,
+      data_inicio: inicio,
+      duracao_semanas: duracaoSemanas,
       created_at: new Date().toISOString(),
     };
     db.fichas.push(nova);
@@ -274,7 +304,13 @@ export async function criarFichaParaAluno(alunoId: string, objetivo: string): Pr
   await supabase.from('fichas').update({ ativa: false }).eq('aluno_id', alunoId);
   const { data, error } = await supabase
     .from('fichas')
-    .insert({ aluno_id: alunoId, objetivo, ativa: true })
+    .insert({
+      aluno_id: alunoId,
+      objetivo,
+      ativa: true,
+      data_inicio: inicio,
+      duracao_semanas: duracaoSemanas,
+    })
     .select()
     .single();
   if (error) throw error;
@@ -705,6 +741,8 @@ export async function aplicarTreinoCustomizado(params: {
           aluno_id: alunoId,
           objetivo: 'Ficha atualizada pelo treinador',
           ativa: true,
+          data_inicio: new Date().toISOString().slice(0, 10),
+          duracao_semanas: 6,
           created_at: new Date().toISOString(),
         };
         db.fichas.push(ficha);
@@ -818,28 +856,31 @@ export async function finalizarSessao(sessaoId: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function listarHistoricoAluno(alunoId: string): Promise<SessaoTreino[]> {
+export async function listarHistoricoAluno(
+  alunoId: string,
+  limit?: number
+): Promise<SessaoTreino[]> {
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
-    return db.sessoes_treino
+    const lista = db.sessoes_treino
       .filter((s) => s.aluno_id === alunoId && s.status === 'finalizado')
-      .sort((a, b) => new Date(b.inicio_em).getTime() - new Date(a.inicio_em).getTime())
-      .slice(0, 10)
-      .map((s) => ({
-        ...s,
-        treinador: db.perfis.find((p) => p.id === s.treinador_id),
-        divisao: db.ficha_divisoes.find((d) => d.id === s.divisao_id),
-        itens: db.sessao_itens_log
-          .filter((i) => i.sessao_id === s.id)
-          .sort((a, b) => a.ordem - b.ordem)
-          .map((i) => ({
-            ...i,
-            equipamento: db.equipamentos.find((eq) => eq.id === i.equipamento_id),
-          })),
-      }));
+      .sort((a, b) => new Date(b.inicio_em).getTime() - new Date(a.inicio_em).getTime());
+    const sliced = limit ? lista.slice(0, limit) : lista;
+    return sliced.map((s) => ({
+      ...s,
+      treinador: db.perfis.find((p) => p.id === s.treinador_id),
+      divisao: db.ficha_divisoes.find((d) => d.id === s.divisao_id),
+      itens: db.sessao_itens_log
+        .filter((i) => i.sessao_id === s.id)
+        .sort((a, b) => a.ordem - b.ordem)
+        .map((i) => ({
+          ...i,
+          equipamento: db.equipamentos.find((eq) => eq.id === i.equipamento_id),
+        })),
+    }));
   }
 
-  const { data, error } = await supabase
+  let query = supabase
     .from('sessoes_treino')
     .select(`
       *,
@@ -849,8 +890,13 @@ export async function listarHistoricoAluno(alunoId: string): Promise<SessaoTrein
     `)
     .eq('aluno_id', alunoId)
     .eq('status', 'finalizado')
-    .order('inicio_em', { ascending: false })
-    .limit(10);
+    .order('inicio_em', { ascending: false });
+
+  if (limit) {
+    query = query.limit(limit);
+  }
+
+  const { data, error } = await query;
 
   if (error) throw error;
   return (data ?? []) as SessaoTreino[];

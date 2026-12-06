@@ -5,17 +5,20 @@ import {
   Calendar,
   ClipboardList,
   ExternalLink,
+  History,
   Pencil,
   Plus,
   Search,
   Trash2,
 } from 'lucide-react';
+import { ModalHistoricoAluno } from '../../components/treinador/ModalHistoricoAluno';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import {
   buscarFichaAtivaAluno,
+  calcularProgressoFicha,
   FichaCompleta,
   listarAlunos,
   listarUltimasSessoesPorAluno,
@@ -47,6 +50,9 @@ export function CadastroAlunos() {
   const [fichaCompleta, setFichaCompleta] = useState<FichaCompleta | null>(null);
   const [divisaoTabId, setDivisaoTabId] = useState<string>('');
   const [loadingFicha, setLoadingFicha] = useState(false);
+
+  // Modal de histórico completo
+  const [historicoAluno, setHistoricoAluno] = useState<Aluno | null>(null);
 
   async function load() {
     const [listaAlunos, ultimas] = await Promise.all([
@@ -233,6 +239,15 @@ export function CadastroAlunos() {
                           <ClipboardList className="w-4 h-4 text-brand-orange" />
                           <span className="hidden xl:inline">Ficha</span>
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setHistoricoAluno(a)}
+                          title="Histórico Completo de Treinos"
+                        >
+                          <History className="w-4 h-4 text-indigo-300" />
+                          <span className="hidden xl:inline">Histórico</span>
+                        </Button>
                         <Button size="sm" variant="ghost" onClick={() => openEdit(a)}>
                           <Pencil className="w-4 h-4" />
                         </Button>
@@ -289,7 +304,17 @@ export function CadastroAlunos() {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {(() => {
+                  const prog = calcularProgressoFicha(fichaCompleta.ficha);
+                  return (
+                    <Badge color={prog.vencida ? 'red' : prog.ultimaSemana ? 'amber' : 'indigo'}>
+                      {prog.vencida
+                        ? `Semana ${prog.semanaAtual}/${prog.duracaoSemanas} • Renovar`
+                        : `Semana ${prog.semanaAtual} de ${prog.duracaoSemanas}`}
+                    </Badge>
+                  );
+                })()}
                 {fichaCompleta.divisoes.map((d) => (
                   <button
                     key={d.id}
@@ -350,6 +375,16 @@ export function CadastroAlunos() {
           </div>
         )}
       </Modal>
+
+      {/* Modal Histórico Completo do Aluno */}
+      {historicoAluno && (
+        <ModalHistoricoAluno
+          open={Boolean(historicoAluno)}
+          onClose={() => setHistoricoAluno(null)}
+          alunoId={historicoAluno.id}
+          alunoNome={historicoAluno.nome}
+        />
+      )}
 
       {/* Modal Cadastro/Edição de Aluno */}
       <Modal

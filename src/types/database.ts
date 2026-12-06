@@ -35,6 +35,8 @@ export interface Ficha {
   aluno_id: string;
   objetivo: string | null;
   ativa: boolean;
+  data_inicio: string;
+  duracao_semanas: number;
   created_at: string;
 }
 

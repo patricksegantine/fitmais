@@ -10,26 +10,31 @@ interface Props {
   onClose: () => void;
   alunoId: string;
   alunoNome: string;
+  limit?: number;
 }
 
-export function ModalHistoricoAluno({ open, onClose, alunoId, alunoNome }: Props) {
+export function ModalHistoricoAluno({ open, onClose, alunoId, alunoNome, limit }: Props) {
   const [historico, setHistorico] = useState<SessaoTreino[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    listarHistoricoAluno(alunoId)
+    listarHistoricoAluno(alunoId, limit)
       .then(setHistorico)
       .finally(() => setLoading(false));
-  }, [open, alunoId]);
+  }, [open, alunoId, limit]);
 
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={`Histórico de ${alunoNome}`}
-      subtitle="Últimas 10 sessões finalizadas"
+      subtitle={
+        limit
+          ? `Últimas ${limit} sessões finalizadas`
+          : `Histórico completo (${historico.length} sessões finalizadas)`
+      }
       maxWidth="xl"
     >
       {loading ? (

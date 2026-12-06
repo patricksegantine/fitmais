@@ -188,6 +188,7 @@ export function ExecucaoTreino() {
           onClose={() => setHistoricoOpen(false)}
           alunoId={sessao.aluno.id}
           alunoNome={sessao.aluno.nome}
+          limit={10}
         />
       )}
     </div>

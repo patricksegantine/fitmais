@@ -9,6 +9,7 @@ import {
   adicionarDivisao,
   adicionarItemFicha,
   buscarFichaAtivaAluno,
+  calcularProgressoFicha,
   criarFichaParaAluno,
   FichaCompleta,
   listarAlunos,
@@ -143,12 +144,20 @@ export function GestaoFichas() {
           </select>
         </div>
 
-        {ficha && (
-          <div className="sm:text-right">
-            <p className="text-xs uppercase tracking-wider text-zinc-400">Objetivo Atual</p>
-            <p className="font-semibold text-white">{ficha.ficha.objetivo || '—'}</p>
-          </div>
-        )}
+        {ficha && (() => {
+          const prog = calcularProgressoFicha(ficha.ficha);
+          return (
+            <div className="sm:text-right space-y-1">
+              <p className="text-xs uppercase tracking-wider text-zinc-400">Objetivo Atual</p>
+              <p className="font-semibold text-white">{ficha.ficha.objetivo || '—'}</p>
+              <Badge color={prog.vencida ? 'red' : prog.ultimaSemana ? 'amber' : 'indigo'}>
+                {prog.vencida
+                  ? `Semana ${prog.semanaAtual}/${prog.duracaoSemanas} (Ciclo vencido)`
+                  : `Semana ${prog.semanaAtual} de ${prog.duracaoSemanas}`}
+              </Badge>
+            </div>
+          );
+        })()}
       </Card>
 
       {!ficha ? (
