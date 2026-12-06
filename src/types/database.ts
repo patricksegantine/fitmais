@@ -97,3 +97,21 @@ export interface TreinadorCapacidade {
   limite: number;
   lotado: boolean;
 }
+
+export interface BikeReserva {
+  id: string;
+  aluno_id: string;
+  sessao_treino_id: string | null;
+  status: 'ativo' | 'finalizado';
+  created_at: string;
+  finalizado_em: string | null;
+  aluno?: Aluno;
+}
+
+export interface UltimaSessaoResumo {
+  aluno_id: string;
+  data: string;
+  label: string;
+  is_customizado: boolean;
+}
+

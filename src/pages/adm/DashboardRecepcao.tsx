@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Activity, Clock, UserPlus, Users } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Activity, Bike, Clock, UserPlus, Users } from 'lucide-react';
 import { ModalCheckinAluno } from '../../components/adm/ModalCheckinAluno';
 import { PainelCapacidadeTreinadores } from '../../components/adm/PainelCapacidadeTreinadores';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useBikeStatus } from '../../hooks/useBikeStatus';
 import { useRealtimeSessoes } from '../../hooks/useRealtimeSessoes';
 import { useTreinadoresStatus } from '../../hooks/useTreinadoresStatus';
 import { finalizarSessao } from '../../lib/api';
@@ -15,8 +17,10 @@ function formatElapsed(inicioEm: string): string {
 }
 
 export function DashboardRecepcao() {
+  const navigate = useNavigate();
   const { treinadores, refresh: refreshTreinadores } = useTreinadoresStatus(true);
   const { sessoes, refresh: refreshSessoes } = useRealtimeSessoes();
+  const bike = useBikeStatus();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTreinadorId, setSelectedTreinadorId] = useState<string | undefined>();
 
@@ -51,7 +55,7 @@ export function DashboardRecepcao() {
       </div>
 
       {/* Resumo operacional */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="p-4 flex items-center gap-4">
           <div className="w-11 h-11 rounded-xl bg-brand-orange/20 text-brand-orange flex items-center justify-center">
             <Activity className="w-5 h-5" />
@@ -82,10 +86,29 @@ export function DashboardRecepcao() {
           </div>
           <div>
             <p className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
-              Capacidade Disponível
+              Vagas Musculação
             </p>
             <p className="text-2xl font-bold text-white">
-              {Math.max(0, totalVagas - totalOcupadas)}/{totalVagas} vagas
+              {Math.max(0, totalVagas - totalOcupadas)}/{totalVagas}
+            </p>
+          </div>
+        </Card>
+
+        <Card
+          highlight={bike.lotado ? 'danger' : 'none'}
+          onClick={() => navigate('/adm/bike')}
+          className="p-4 flex items-center gap-4 cursor-pointer hover:bg-brand-elevated/60 transition-colors"
+        >
+          <div className="w-11 h-11 rounded-xl bg-brand-orange/20 text-brand-orange flex items-center justify-center">
+            <Bike className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-zinc-400 font-semibold">
+              Sessão de Bike
+            </p>
+            <p className="text-2xl font-bold text-white">
+              {bike.ocupadas}/{bike.capacidade}{' '}
+              <span className="text-xs font-normal text-zinc-400">bikes</span>
             </p>
           </div>
         </Card>

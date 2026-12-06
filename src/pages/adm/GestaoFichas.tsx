@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Copy, Plus, Trash2 } from 'lucide-react';
 import { MontadorFichaModal } from '../../components/adm/MontadorFichaModal';
 import { Badge } from '../../components/ui/Badge';
@@ -17,6 +18,7 @@ import {
 import { Aluno, Equipamento } from '../../types/database';
 
 export function GestaoFichas() {
+  const [searchParams] = useSearchParams();
   const [alunos, setAlunos] = useState<Aluno[]>([]);
   const [equipamentos, setEquipamentos] = useState<Equipamento[]>([]);
   const [alunoId, setAlunoId] = useState('');
@@ -36,13 +38,18 @@ export function GestaoFichas() {
   const [obs, setObs] = useState('');
 
   useEffect(() => {
+    const paramAluno = searchParams.get('aluno');
     Promise.all([listarAlunos(), listarEquipamentos()]).then(([als, eqs]) => {
       setAlunos(als);
       setEquipamentos(eqs.filter((e) => e.ativo));
-      if (als.length > 0) setAlunoId(als[0].id);
+      if (paramAluno && als.some((a) => a.id === paramAluno)) {
+        setAlunoId(paramAluno);
+      } else if (als.length > 0) {
+        setAlunoId(als[0].id);
+      }
       if (eqs.length > 0) setEqId(eqs[0].id);
     });
-  }, []);
+  }, [searchParams]);
 
   async function loadFicha(id: string) {
     if (!id) return;

@@ -7,6 +7,7 @@ import { CadastroEquipamentos } from './pages/adm/CadastroEquipamentos';
 import { CadastroTreinadores } from './pages/adm/CadastroTreinadores';
 import { DashboardRecepcao } from './pages/adm/DashboardRecepcao';
 import { GestaoFichas } from './pages/adm/GestaoFichas';
+import { PainelBike } from './pages/adm/PainelBike';
 import { Login } from './pages/Login';
 import { ExecucaoTreino } from './pages/treinador/ExecucaoTreino';
 import { PainelTreinador } from './pages/treinador/PainelTreinador';
@@ -97,6 +98,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
                 <GestaoFichas />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adm/bike"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
+                <PainelBike />
               </ProtectedRoute>
             }
           />

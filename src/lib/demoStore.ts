@@ -1,5 +1,6 @@
 import {
   Aluno,
+  BikeReserva,
   Equipamento,
   Ficha,
   FichaDivisao,
@@ -18,6 +19,8 @@ export interface DemoDatabase {
   ficha_itens: FichaItem[];
   sessoes_treino: SessaoTreino[];
   sessao_itens_log: SessaoItemLog[];
+  capacidade_bikes: number;
+  bike_reservas: BikeReserva[];
 }
 
 const STORAGE_KEY = 'fitmais_demo_db_v1';
@@ -194,6 +197,17 @@ const INITIAL_DEMO_DB: DemoDatabase = {
       concluido_em: null,
     },
   ],
+  capacidade_bikes: 12,
+  bike_reservas: [
+    {
+      id: '99999999-9999-9999-9999-999999999901',
+      aluno_id: '33333333-3333-3333-3333-333333333302',
+      sessao_treino_id: '77777777-7777-7777-7777-777777777702',
+      status: 'ativo',
+      created_at: twelveMinAgo,
+      finalizado_em: null,
+    },
+  ],
 };
 
 export function getDemoDb(): DemoDatabase {
@@ -203,7 +217,13 @@ export function getDemoDb(): DemoDatabase {
     return structuredClone(INITIAL_DEMO_DB);
   }
   try {
-    return JSON.parse(raw) as DemoDatabase;
+    const parsed = JSON.parse(raw) as DemoDatabase;
+    return {
+      ...INITIAL_DEMO_DB,
+      ...parsed,
+      capacidade_bikes: parsed.capacidade_bikes ?? INITIAL_DEMO_DB.capacidade_bikes,
+      bike_reservas: parsed.bike_reservas ?? INITIAL_DEMO_DB.bike_reservas,
+    };
   } catch {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));
     return structuredClone(INITIAL_DEMO_DB);

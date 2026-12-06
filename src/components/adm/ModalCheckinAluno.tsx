@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
+import { AlertTriangle, Bike, CheckCircle2, Sparkles } from 'lucide-react';
+import { useBikeStatus } from '../../hooks/useBikeStatus';
 import {
   FichaCompleta,
   listarAlunos,
@@ -37,6 +38,8 @@ export function ModalCheckinAluno({
   const [loadingSugestao, setLoadingSugestao] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [incluirBike, setIncluirBike] = useState(false);
+  const bike = useBikeStatus();
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +48,8 @@ export function ModalCheckinAluno({
     setFicha(null);
     setDivisaoId('');
     setSugeridaId(null);
+    setIncluirBike(false);
+    bike.refresh();
     setTreinadorId(
       initialTreinadorId ??
         treinadores.find((t) => !t.lotado)?.treinador.id ??
@@ -90,6 +95,7 @@ export function ModalCheckinAluno({
         alunoId,
         treinadorId,
         divisaoId: divisaoId || null,
+        incluirBike,
       });
       onSuccess();
       onClose();
@@ -215,6 +221,41 @@ export function ModalCheckinAluno({
             )}
           </div>
         )}
+
+        {/* Opção de Aula de Bike no Check-in */}
+        <div
+          className={`p-4 rounded-xl border transition-colors ${
+            incluirBike
+              ? 'bg-brand-orange/15 border-brand-orange'
+              : 'bg-brand-surface border-brand-border'
+          }`}
+        >
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                disabled={bike.lotado}
+                checked={incluirBike}
+                onChange={(e) => setIncluirBike(e.target.checked)}
+                className="w-5 h-5 rounded border-brand-border bg-brand-card text-brand-orange focus:ring-brand-orange disabled:opacity-50"
+              />
+              <div>
+                <p className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Bike className="w-4 h-4 text-brand-orange" />
+                  Participar da Aula de Bike?
+                </p>
+                <p className="text-xs text-zinc-400">
+                  {bike.lotado
+                    ? 'Sessão de bike lotada no momento'
+                    : `${bike.disponiveis} de ${bike.capacidade} bikes disponíveis`}
+                </p>
+              </div>
+            </div>
+            <Badge color={bike.lotado ? 'red' : bike.disponiveis <= 3 ? 'amber' : 'green'}>
+              {bike.ocupadas}/{bike.capacidade}
+            </Badge>
+          </label>
+        </div>
 
         {error && (
           <div className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-xs text-red-300">

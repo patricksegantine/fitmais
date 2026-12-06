@@ -1,5 +1,6 @@
 import {
   Aluno,
+  BikeReserva,
   Equipamento,
   Ficha,
   FichaDivisao,
@@ -7,6 +8,7 @@ import {
   Perfil,
   SessaoItemLog,
   SessaoTreino,
+  UltimaSessaoResumo,
 } from '../types/database';
 import { DEMO_EVENT, getDemoDb, newId, saveDemoDb } from './demoStore';
 import { isSupabaseConfigured, supabase } from './supabase';
@@ -36,6 +38,8 @@ export function subscribeRealtime(onChange: () => void): () => void {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sessoes_treino' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'sessao_itens_log' }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'perfis' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'academia_config' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bike_reservas' }, onChange)
     .subscribe();
 
   return () => {
@@ -509,8 +513,9 @@ export async function realizarCheckin(params: {
   alunoId: string;
   treinadorId: string;
   divisaoId: string | null;
+  incluirBike?: boolean;
 }): Promise<SessaoTreino> {
-  const { alunoId, treinadorId, divisaoId } = params;
+  const { alunoId, treinadorId, divisaoId, incluirBike } = params;
 
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
@@ -562,6 +567,24 @@ export async function realizarCheckin(params: {
       }
     }
 
+    if (incluirBike) {
+      const bikesAtivas = db.bike_reservas.filter((b) => b.status === 'ativo');
+      if (bikesAtivas.length >= db.capacidade_bikes) {
+        throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes da sessão já estão ocupadas.`);
+      }
+      const jaNaBike = bikesAtivas.some((b) => b.aluno_id === alunoId);
+      if (!jaNaBike) {
+        db.bike_reservas.push({
+          id: newId(),
+          aluno_id: alunoId,
+          sessao_treino_id: novaSessao.id,
+          status: 'ativo',
+          created_at: new Date().toISOString(),
+          finalizado_em: null,
+        });
+      }
+    }
+
     saveDemoDb(db);
     return novaSessao;
   }
@@ -603,6 +626,10 @@ export async function realizarCheckin(params: {
       const { error: logErr } = await supabase.from('sessao_itens_log').insert(logs);
       if (logErr) throw logErr;
     }
+  }
+
+  if (incluirBike) {
+    await reservarBike(alunoId, sessao.id);
   }
 
   return sessao;
@@ -827,4 +854,188 @@ export async function listarHistoricoAluno(alunoId: string): Promise<SessaoTrein
 
   if (error) throw error;
   return (data ?? []) as SessaoTreino[];
+}
+
+// ============================================================================
+// ÚLTIMA SESSÃO POR ALUNO (Para exibir no Cadastro de Alunos)
+// ============================================================================
+
+export async function listarUltimasSessoesPorAluno(): Promise<Record<string, UltimaSessaoResumo>> {
+  const map: Record<string, UltimaSessaoResumo> = {};
+
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    const finalizadas = db.sessoes_treino
+      .filter((s) => s.status === 'finalizado')
+      .sort((a, b) => new Date(b.fim_em ?? b.inicio_em).getTime() - new Date(a.fim_em ?? a.inicio_em).getTime());
+
+    for (const s of finalizadas) {
+      if (map[s.aluno_id]) continue;
+      const div = db.ficha_divisoes.find((d) => d.id === s.divisao_id);
+      map[s.aluno_id] = {
+        aluno_id: s.aluno_id,
+        data: s.fim_em ?? s.inicio_em,
+        label: s.is_customizado ? 'Customizado' : div ? `Treino ${div.letra}` : 'Avulso',
+        is_customizado: s.is_customizado,
+      };
+    }
+    return map;
+  }
+
+  const { data, error } = await supabase
+    .from('sessoes_treino')
+    .select('aluno_id, inicio_em, fim_em, is_customizado, divisao:ficha_divisoes(letra)')
+    .eq('status', 'finalizado')
+    .order('fim_em', { ascending: false });
+
+  if (error) throw error;
+  for (const row of data ?? []) {
+    const r = row as unknown as {
+      aluno_id: string;
+      inicio_em: string;
+      fim_em: string | null;
+      is_customizado: boolean;
+      divisao: { letra: string } | null;
+    };
+    if (map[r.aluno_id]) continue;
+    map[r.aluno_id] = {
+      aluno_id: r.aluno_id,
+      data: r.fim_em ?? r.inicio_em,
+      label: r.is_customizado ? 'Customizado' : r.divisao ? `Treino ${r.divisao.letra}` : 'Avulso',
+      is_customizado: r.is_customizado,
+    };
+  }
+  return map;
+}
+
+// ============================================================================
+// SESSÃO DE BIKE (CAPACIDADE CONFIGURÁVEL + RESERVAS)
+// ============================================================================
+
+export interface StatusBike {
+  capacidade: number;
+  reservasAtivas: BikeReserva[];
+}
+
+export async function obterStatusBike(): Promise<StatusBike> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    return {
+      capacidade: db.capacidade_bikes,
+      reservasAtivas: db.bike_reservas
+        .filter((b) => b.status === 'ativo')
+        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+        .map((b) => ({
+          ...b,
+          aluno: db.alunos.find((a) => a.id === b.aluno_id),
+        })),
+    };
+  }
+
+  const [{ data: cfg }, { data: reservas, error }] = await Promise.all([
+    supabase.from('academia_config').select('capacidade_bikes').eq('id', 1).maybeSingle(),
+    supabase
+      .from('bike_reservas')
+      .select('*, aluno:alunos(*)')
+      .eq('status', 'ativo')
+      .order('created_at', { ascending: true }),
+  ]);
+
+  if (error) throw error;
+  return {
+    capacidade: cfg?.capacidade_bikes ?? 15,
+    reservasAtivas: (reservas ?? []) as BikeReserva[],
+  };
+}
+
+export async function atualizarCapacidadeBikes(capacidade: number): Promise<void> {
+  const cap = Math.max(1, Math.floor(capacidade));
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.capacidade_bikes = cap;
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('academia_config')
+    .upsert({ id: 1, capacidade_bikes: cap, updated_at: new Date().toISOString() });
+  if (error) throw error;
+}
+
+export async function reservarBike(alunoId: string, sessaoTreinoId?: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    const ativas = db.bike_reservas.filter((b) => b.status === 'ativo');
+    if (ativas.length >= db.capacidade_bikes) {
+      throw new Error(`LIMITE_BIKES: Todas as ${db.capacidade_bikes} bikes já estão ocupadas.`);
+    }
+    if (ativas.some((b) => b.aluno_id === alunoId)) {
+      throw new Error('Este aluno já está marcado na sessão de bike atual.');
+    }
+    db.bike_reservas.push({
+      id: newId(),
+      aluno_id: alunoId,
+      sessao_treino_id: sessaoTreinoId ?? null,
+      status: 'ativo',
+      created_at: new Date().toISOString(),
+      finalizado_em: null,
+    });
+    saveDemoDb(db);
+    return;
+  }
+
+  const { data: existente } = await supabase
+    .from('bike_reservas')
+    .select('id')
+    .eq('aluno_id', alunoId)
+    .eq('status', 'ativo')
+    .maybeSingle();
+
+  if (existente) {
+    throw new Error('Este aluno já está marcado na sessão de bike atual.');
+  }
+
+  const { error } = await supabase.from('bike_reservas').insert({
+    aluno_id: alunoId,
+    sessao_treino_id: sessaoTreinoId ?? null,
+    status: 'ativo',
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function liberarBike(reservaId: string): Promise<void> {
+  const agora = new Date().toISOString();
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_reservas = db.bike_reservas.map((b) =>
+      b.id === reservaId ? { ...b, status: 'finalizado', finalizado_em: agora } : b
+    );
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('bike_reservas')
+    .update({ status: 'finalizado', finalizado_em: agora })
+    .eq('id', reservaId);
+  if (error) throw error;
+}
+
+export async function encerrarSessaoBike(): Promise<void> {
+  const agora = new Date().toISOString();
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.bike_reservas = db.bike_reservas.map((b) =>
+      b.status === 'ativo' ? { ...b, status: 'finalizado', finalizado_em: agora } : b
+    );
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('bike_reservas')
+    .update({ status: 'finalizado', finalizado_em: agora })
+    .eq('status', 'ativo');
+  if (error) throw error;
 }
