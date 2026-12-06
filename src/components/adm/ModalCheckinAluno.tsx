@@ -9,6 +9,7 @@ import {
   sugerirProximaDivisao,
 } from '../../lib/api';
 import { Aluno, SessaoTreino, TreinadorCapacidade } from '../../types/database';
+import { Autocomplete } from '../ui/Autocomplete';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -115,24 +116,25 @@ export function ModalCheckinAluno({
       subtitle="Selecione o aluno, confirme a divisão sugerida e aloque ao treinador."
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-            Aluno (Ativos e fora do salão)
-          </label>
-          <select
-            required
-            value={alunoId}
-            onChange={(e) => setAlunoId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-brand-surface border border-brand-border text-white focus:outline-none focus:border-brand-orange"
-          >
-            <option value="">Selecione um aluno...</option>
-            {alunos.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nome} {a.observacoes_medicas ? '⚠️ (Restrição médica)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Autocomplete
+          label="Aluno (Ativos e fora do salão)"
+          placeholder="Pesquisar aluno por nome ou CPF..."
+          value={alunoId}
+          onChange={setAlunoId}
+          emptyMessage="Nenhum aluno disponível encontrado."
+          options={alunos.map((a) => ({
+            value: a.id,
+            label: a.nome,
+            subtitle: a.cpf || a.telefone || undefined,
+            searchText: `${a.cpf ?? ''} ${a.telefone ?? ''}`,
+            rightSlot: a.observacoes_medicas ? (
+              <Badge color="amber">
+                <AlertTriangle className="w-3 h-3" />
+                Restrição
+              </Badge>
+            ) : undefined,
+          }))}
+        />
 
         {alunoSelecionado?.observacoes_medicas && (
           <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40 flex items-start gap-2.5">
@@ -148,25 +150,24 @@ export function ModalCheckinAluno({
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">
-            Treinador Responsável
-          </label>
-          <select
-            required
-            value={treinadorId}
-            onChange={(e) => setTreinadorId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-brand-surface border border-brand-border text-white focus:outline-none focus:border-brand-orange"
-          >
-            <option value="">Selecione um treinador...</option>
-            {treinadores.map((t) => (
-              <option key={t.treinador.id} value={t.treinador.id} disabled={t.lotado}>
-                {t.treinador.nome} ({t.ocupacao}/{t.limite} alunos)
-                {t.lotado ? ' — LOTADO' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Autocomplete
+          label="Treinador Responsável"
+          placeholder="Pesquisar treinador em turno..."
+          value={treinadorId}
+          onChange={setTreinadorId}
+          emptyMessage="Nenhum treinador em turno encontrado."
+          options={treinadores.map((t) => ({
+            value: t.treinador.id,
+            label: t.treinador.nome,
+            subtitle: t.lotado ? 'Capacidade máxima atingida' : `${t.limite - t.ocupacao} vaga(s) livre(s)`,
+            disabled: t.lotado,
+            rightSlot: (
+              <Badge color={t.lotado ? 'red' : t.ocupacao >= 3 ? 'amber' : 'green'}>
+                {t.ocupacao}/{t.limite} {t.lotado ? '• LOTADO' : ''}
+              </Badge>
+            ),
+          }))}
+        />
 
         {alunoId && (
           <div className="p-4 rounded-xl bg-brand-surface border border-brand-border space-y-3">
