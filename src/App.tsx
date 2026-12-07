@@ -10,6 +10,7 @@ import { DashboardRecepcao } from './pages/adm/DashboardRecepcao';
 import { GestaoFichas } from './pages/adm/GestaoFichas';
 import { PainelBike } from './pages/adm/PainelBike';
 import { RelatoriosAdm } from './pages/adm/RelatoriosAdm';
+import { RelatoriosTreinadoresAdm } from './pages/adm/RelatoriosTreinadoresAdm';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { PerfilUsuario } from './pages/PerfilUsuario';
@@ -137,6 +138,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
                 <RelatoriosAdm />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/adm/relatorios/treinadores"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
+                <RelatoriosTreinadoresAdm />
               </ProtectedRoute>
             }
           />

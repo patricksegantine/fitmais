@@ -1,15 +1,23 @@
 import { useNavigate } from 'react-router-dom';
-import { Dumbbell, Radio } from 'lucide-react';
+import { Dumbbell, Power, Radio } from 'lucide-react';
 import { CardAlunoAtivo } from '../../components/treinador/CardAlunoAtivo';
 import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRealtimeSessoes } from '../../hooks/useRealtimeSessoes';
+import { toggleTurnoTreinador } from '../../lib/api';
 
 export function PainelTreinador() {
-  const { perfil } = useAuth();
+  const { perfil, refreshPerfil } = useAuth();
   const navigate = useNavigate();
   const { sessoes, loading } = useRealtimeSessoes(perfil?.id);
+
+  async function handleIniciarJornada() {
+    if (!perfil) return;
+    await toggleTurnoTreinador(perfil.id, true);
+    await refreshPerfil();
+  }
 
   return (
     <div className="space-y-6">
@@ -33,6 +41,21 @@ export function PainelTreinador() {
           </Badge>
         </div>
       </div>
+
+      {!perfil?.em_turno && (
+        <Card highlight="orange" className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-white">Você está fora de jornada</p>
+            <p className="text-xs text-zinc-400">
+              Inicie sua jornada do dia para ficar disponível na recepção para atendimento aos alunos.
+            </p>
+          </div>
+          <Button size="touch" onClick={handleIniciarJornada}>
+            <Power className="w-4 h-4" />
+            Iniciar Jornada
+          </Button>
+        </Card>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

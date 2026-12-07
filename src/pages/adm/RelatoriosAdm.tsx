@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
@@ -6,6 +7,7 @@ import {
   TrendingUp,
   UserCheck,
   UserPlus,
+  Users,
 } from 'lucide-react';
 import {
   Bar,
@@ -17,6 +19,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { PeriodSelector } from '../../components/ui/PeriodSelector';
 import {
@@ -61,15 +64,23 @@ export function RelatoriosAdm() {
           </p>
         </div>
 
-        <PeriodSelector
-          preset={preset}
-          range={range}
-          onPresetChange={(p, r) => {
-            setPreset(p);
-            setRange(r);
-          }}
-          onRangeChange={setRange}
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/adm/relatorios/treinadores">
+            <Button variant="indigo">
+              <Users className="w-4 h-4" />
+              Comparar Treinadores
+            </Button>
+          </Link>
+          <PeriodSelector
+            preset={preset}
+            range={range}
+            onPresetChange={(p, r) => {
+              setPreset(p);
+              setRange(r);
+            }}
+            onRangeChange={setRange}
+          />
+        </div>
       </div>
 
       {loading || !report ? (

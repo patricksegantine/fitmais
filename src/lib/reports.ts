@@ -381,3 +381,103 @@ export async function gerarRelatorioTreinador(
     principaisMotivos,
   };
 }
+
+export interface TrainerCompareSummary {
+  treinadorId: string;
+  nome: string;
+  sessoes: number;
+  padrao: number;
+  customizados: number;
+  taxaCustomPct: number;
+  alunosUnicos: number;
+  mediaDiaria: number;
+  duracaoMediaMin: number;
+  aulasBike: number;
+}
+
+export interface TrainerCompareReport {
+  treinadoresDisponiveis: { id: string; nome: string; em_turno: boolean }[];
+  resumo: TrainerCompareSummary[];
+  serieDiaria: Record<string, string | number>[];
+}
+
+export async function gerarComparativoTreinadores(
+  range: DateRange,
+  selectedIds?: string[]
+): Promise<TrainerCompareReport> {
+  const data = await fetchRawData(range);
+  const dates = enumerateDates(range.startDate, range.endDate);
+  const diasFuncionamento = countOpenDays(dates, data.horariosAcademia, data.feriados);
+
+  const treinadores = data.perfis
+    .filter((p) => p.role === 'treinador')
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+
+  const ativosIds =
+    selectedIds && selectedIds.length > 0
+      ? new Set(selectedIds)
+      : new Set(treinadores.map((t) => t.id));
+
+  const selecionados = treinadores.filter((t) => ativosIds.has(t.id));
+
+  const resumo: TrainerCompareSummary[] = selecionados.map((t) => {
+    const tSessoes = data.sessoes.filter((s) => s.treinador_id === t.id);
+    const customizados = tSessoes.filter((s) => s.is_customizado).length;
+    const finalizadas = tSessoes.filter((s) => s.fim_em);
+    const duracaoMediaMin =
+      finalizadas.length > 0
+        ? Math.round(
+            finalizadas.reduce((acc, s) => {
+              const diff =
+                (new Date(s.fim_em!).getTime() - new Date(s.inicio_em).getTime()) / 60000;
+              return acc + Math.max(1, diff);
+            }, 0) / finalizadas.length
+          )
+        : 0;
+
+    const meusHorariosBike = new Set(
+      data.bikeHorarios.filter((h) => h.treinador_id === t.id).map((h) => h.id)
+    );
+    const aulasBike = data.bikeReservas.filter(
+      (b) => b.horario_id && meusHorariosBike.has(b.horario_id)
+    ).length;
+
+    return {
+      treinadorId: t.id,
+      nome: t.nome,
+      sessoes: tSessoes.length,
+      padrao: tSessoes.length - customizados,
+      customizados,
+      taxaCustomPct:
+        tSessoes.length > 0 ? Math.round((customizados / tSessoes.length) * 100) : 0,
+      alunosUnicos: new Set(tSessoes.map((s) => s.aluno_id)).size,
+      mediaDiaria: Number((tSessoes.length / diasFuncionamento).toFixed(1)),
+      duracaoMediaMin,
+      aulasBike,
+    };
+  });
+
+  const serieDiaria = dates.map((date) => {
+    const [, m, d] = date.split('-');
+    const point: Record<string, string | number> = {
+      date,
+      label: `${d}/${m}`,
+    };
+    for (const t of selecionados) {
+      point[t.id] = data.sessoes.filter(
+        (s) => s.treinador_id === t.id && s.inicio_em.slice(0, 10) === date
+      ).length;
+    }
+    return point;
+  });
+
+  return {
+    treinadoresDisponiveis: treinadores.map((t) => ({
+      id: t.id,
+      nome: t.nome,
+      em_turno: t.em_turno,
+    })),
+    resumo,
+    serieDiaria,
+  };
+}
