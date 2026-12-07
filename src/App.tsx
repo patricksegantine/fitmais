@@ -9,6 +9,7 @@ import { ConfiguracoesGerais } from './pages/adm/ConfiguracoesGerais';
 import { DashboardRecepcao } from './pages/adm/DashboardRecepcao';
 import { GestaoFichas } from './pages/adm/GestaoFichas';
 import { PainelBike } from './pages/adm/PainelBike';
+import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { ExecucaoTreino } from './pages/treinador/ExecucaoTreino';
 import { PainelTreinador } from './pages/treinador/PainelTreinador';
@@ -58,8 +59,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/" element={<HomeRedirect />} />
 
           {/* Rotas ADM / Recepção */}
           <Route
