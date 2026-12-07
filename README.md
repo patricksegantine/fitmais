@@ -31,10 +31,21 @@ Se o arquivo `.env` ainda não estiver configurado, o aplicativo abre automatica
 
 ### 2. Conectar ao Supabase (Produção / Homologação)
 1. Crie um projeto no [Supabase](https://supabase.com).
-2. No **SQL Editor** do Supabase, execute na ordem:
-   - `supabase/migrations/001_initial_schema.sql` (tabelas, trigger de limite, Realtime e políticas RLS)
+2. No **SQL Editor** do Supabase, execute todas as migrations em ordem:
+   - `supabase/migrations/001_initial_schema.sql`
+   - `supabase/migrations/002_bike_sessions.sql`
+   - `supabase/migrations/003_ficha_6_semanas.sql`
+   - `supabase/migrations/004_configuracoes_e_agenda_bike.sql`
+   - `supabase/migrations/005_bike_horario_treinador.sql`
+   - `supabase/migrations/006_security_auth_and_reset.sql`
    - `supabase/seed.sql` (dados iniciais de equipamentos, perfis e alunos)
-3. Copie `.env.example` para `.env` e preencha suas credenciais:
+3. Para **cadastro de usuários e reset de senha por e-mail (Twilio SendGrid)**, configure os secrets e faça deploy das Edge Functions:
+```bash
+supabase secrets set TWILIO_SENDGRID_API_KEY=SG.sua-chave-aqui EMAIL_FROM=no-reply@sua-academia.com APP_URL=https://seu-dominio.com
+supabase functions deploy admin-create-user
+supabase functions deploy password-reset --no-verify-jwt
+```
+4. Copie `.env.example` para `.env` e preencha suas credenciais:
 ```bash
 cp .env.example .env
 ```

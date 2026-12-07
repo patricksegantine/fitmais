@@ -5,6 +5,7 @@ export type SessaoStatus = 'ativo' | 'finalizado' | 'cancelado';
 export interface Perfil {
   id: string;
   nome: string;
+  email?: string | null;
   role: UserRole;
   ativo: boolean;
   em_turno: boolean;

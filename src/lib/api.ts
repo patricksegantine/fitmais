@@ -17,7 +17,7 @@ import { DEMO_EVENT, getDemoDb, newId, saveDemoDb } from './demoStore';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 export function useDemoMode(): boolean {
-  return !isSupabaseConfigured || localStorage.getItem('fitmais_demo_user') !== null;
+  return !isSupabaseConfigured;
 }
 
 export function subscribeRealtime(onChange: () => void): () => void {
@@ -1380,4 +1380,93 @@ export async function listarHistoricoBikeAluno(
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []) as BikeReserva[];
+}
+
+// ============================================================================
+// SEGURANÇA, CADASTRO DE USUÁRIOS E RESET DE SENHA (EDGE FUNCTIONS + TWILIO)
+// ============================================================================
+
+export async function criarUsuarioComEmail(params: {
+  nome: string;
+  email: string;
+  role: Perfil['role'];
+}): Promise<{ ok: boolean; message: string }> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    const novo: Perfil = {
+      id: newId(),
+      nome: params.nome.trim(),
+      email: params.email.trim().toLowerCase(),
+      role: params.role,
+      ativo: true,
+      em_turno: params.role === 'treinador',
+      created_at: new Date().toISOString(),
+    };
+    db.perfis.push(novo);
+    saveDemoDb(db);
+    return {
+      ok: true,
+      message: `Usuário criado no Modo Demo. Em produção, o e-mail com link de senha é enviado para ${novo.email} via Twilio SendGrid.`,
+    };
+  }
+
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: params,
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return {
+    ok: true,
+    message: `Usuário cadastrado! E-mail de definição de senha enviado para ${params.email}.`,
+  };
+}
+
+export async function solicitarResetSenha(email: string): Promise<string> {
+  if (useDemoMode() || !supabase) {
+    return 'Modo Demo: em produção, um link válido por 15 minutos é enviado para este e-mail via Twilio SendGrid.';
+  }
+  const { data, error } = await supabase.functions.invoke('password-reset', {
+    body: { action: 'request', email },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return (
+    data?.message ||
+    'Se o e-mail estiver cadastrado e ativo, enviaremos o link de redefinição em instantes.'
+  );
+}
+
+export async function adminResetarSenhaUsuario(userId: string): Promise<string> {
+  if (useDemoMode() || !supabase) {
+    return 'Modo Demo: em produção, um link de reset (válido por 15 min) é disparado para o usuário via Twilio SendGrid.';
+  }
+  const { data, error } = await supabase.functions.invoke('password-reset', {
+    body: { action: 'admin_request', userId },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return data?.message || 'Link de redefinição enviado por e-mail.';
+}
+
+export async function confirmarResetSenha(
+  token: string,
+  newPassword: string
+): Promise<string> {
+  if (useDemoMode() || !supabase) {
+    return 'Senha validada e redefinida com sucesso (simulação Modo Demo).';
+  }
+  const { data, error } = await supabase.functions.invoke('password-reset', {
+    body: { action: 'confirm', token, newPassword },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return data?.message || 'Senha redefinida com sucesso!';
+}
+
+export async function alterarPropriaSenha(newPassword: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    return;
+  }
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
 }

@@ -4,6 +4,7 @@ import {
   Bike,
   ClipboardList,
   Dumbbell,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   RotateCcw,
@@ -134,6 +135,13 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               Resetar Dados Demo
             </button>
           )}
+          <button
+            onClick={() => navigate('/redefinir-senha')}
+            className="w-full px-3 py-2 rounded-xl bg-brand-elevated hover:bg-zinc-600 text-zinc-200 text-xs font-medium flex items-center justify-center gap-2 border border-brand-border transition-colors"
+          >
+            <KeyRound className="w-3.5 h-3.5" />
+            Alterar Minha Senha
+          </button>
           <button
             onClick={handleSignOut}
             className="w-full px-3 py-2 rounded-xl bg-brand-elevated hover:bg-red-500/20 hover:text-red-300 text-zinc-300 text-sm font-medium flex items-center justify-center gap-2 border border-brand-border transition-colors"

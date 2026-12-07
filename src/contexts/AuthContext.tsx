@@ -21,17 +21,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isDemo, setIsDemo] = useState(!isSupabaseConfigured);
 
   useEffect(() => {
-    const demoId = localStorage.getItem(DEMO_USER_KEY);
-    if (!isSupabaseConfigured || demoId) {
+    // Segurança: quando o Supabase está configurado, nunca permite bypass via localStorage
+    if (!isSupabaseConfigured) {
+      const demoId = localStorage.getItem(DEMO_USER_KEY);
       if (demoId) {
         const db = getDemoDb();
         const found = db.perfis.find((p) => p.id === demoId) ?? null;
         setPerfil(found);
-        setIsDemo(true);
       }
+      setIsDemo(true);
       setLoading(false);
       return;
     }
+
+    localStorage.removeItem(DEMO_USER_KEY);
+    setIsDemo(false);
 
     let mounted = true;
     async function loadSession() {
@@ -93,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   function signInDemo(perfilId: string) {
+    if (isSupabaseConfigured) return;
     const db = getDemoDb();
     const found = db.perfis.find((p) => p.id === perfilId);
     if (!found) return;

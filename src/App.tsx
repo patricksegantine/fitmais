@@ -11,6 +11,7 @@ import { GestaoFichas } from './pages/adm/GestaoFichas';
 import { PainelBike } from './pages/adm/PainelBike';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
+import { RedefinirSenha } from './pages/RedefinirSenha';
 import { ExecucaoTreino } from './pages/treinador/ExecucaoTreino';
 import { PainelTreinador } from './pages/treinador/PainelTreinador';
 
@@ -61,6 +62,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/redefinir-senha" element={<RedefinirSenha />} />
 
           {/* Rotas ADM / Recepção */}
           <Route
