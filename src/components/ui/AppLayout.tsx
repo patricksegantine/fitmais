@@ -5,7 +5,6 @@ import {
   Bike,
   ClipboardList,
   Dumbbell,
-  KeyRound,
   LayoutDashboard,
   LogOut,
   RotateCcw,
@@ -40,23 +39,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               alt="FitMais"
               className="h-9 w-auto rounded-lg object-contain bg-[#292929] px-1.5"
             />
-            <div className="hidden sm:block h-6 w-px bg-brand-border" />
-            <button
-              type="button"
-              onClick={() => navigate('/perfil')}
-              title="Abrir Meu Perfil"
-              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-brand-elevated transition-colors text-left"
-            >
-              <AvatarPerfil
-                nome={perfil?.nome ?? 'T'}
-                avatarUrl={perfil?.avatar_url}
-                size="sm"
-              />
-              <div>
-                <p className="text-sm font-bold text-white leading-tight">{perfil?.nome}</p>
-                <p className="text-xs text-zinc-400">Meu Perfil • Treinador</p>
-              </div>
-            </button>
             {isDemo && <Badge color="indigo">Modo Demo</Badge>}
           </div>
 
@@ -102,11 +84,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               </button>
             )}
             <button
+              type="button"
+              onClick={() => navigate('/perfil')}
+              title="Abrir Meu Perfil"
+              className="min-h-[44px] flex items-center gap-2.5 px-2.5 py-1 rounded-xl hover:bg-brand-elevated transition-colors text-left"
+            >
+              <AvatarPerfil
+                nome={perfil?.nome ?? 'T'}
+                avatarUrl={perfil?.avatar_url}
+                size="sm"
+              />
+              <div className="hidden md:block">
+                <p className="text-sm font-bold text-white leading-tight">{perfil?.nome}</p>
+                <p className="text-[11px] text-zinc-400">Meu Perfil</p>
+              </div>
+            </button>
+            <button
               onClick={handleSignOut}
               className="min-h-[44px] px-4 rounded-xl bg-brand-elevated hover:bg-red-500/20 hover:text-red-300 text-zinc-200 text-sm font-semibold flex items-center gap-2 border border-brand-border transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Sair
+              <span className="hidden sm:inline">Sair</span>
             </button>
           </div>
         </header>
@@ -204,13 +202,6 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               Resetar Dados Demo
             </button>
           )}
-          <button
-            onClick={() => navigate('/redefinir-senha')}
-            className="w-full px-3 py-2 rounded-xl bg-brand-elevated hover:bg-zinc-600 text-zinc-200 text-xs font-medium flex items-center justify-center gap-2 border border-brand-border transition-colors"
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            Alterar Minha Senha
-          </button>
           <button
             onClick={handleSignOut}
             className="w-full px-3 py-2 rounded-xl bg-brand-elevated hover:bg-red-500/20 hover:text-red-300 text-zinc-300 text-sm font-medium flex items-center justify-center gap-2 border border-brand-border transition-colors"
