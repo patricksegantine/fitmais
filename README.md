@@ -38,6 +38,7 @@ Se o arquivo `.env` ainda não estiver configurado, o aplicativo abre automatica
    - `supabase/migrations/004_configuracoes_e_agenda_bike.sql`
    - `supabase/migrations/005_bike_horario_treinador.sql`
    - `supabase/migrations/006_security_auth_and_reset.sql`
+   - `supabase/migrations/007_relatorios_status_log.sql`
    - `supabase/seed.sql` (dados iniciais de equipamentos, perfis e alunos)
 3. Para **cadastro de usuários e reset de senha por e-mail (Twilio SendGrid)**, configure os secrets e faça deploy das Edge Functions:
 ```bash

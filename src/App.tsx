@@ -9,11 +9,13 @@ import { ConfiguracoesGerais } from './pages/adm/ConfiguracoesGerais';
 import { DashboardRecepcao } from './pages/adm/DashboardRecepcao';
 import { GestaoFichas } from './pages/adm/GestaoFichas';
 import { PainelBike } from './pages/adm/PainelBike';
+import { RelatoriosAdm } from './pages/adm/RelatoriosAdm';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
 import { RedefinirSenha } from './pages/RedefinirSenha';
 import { ExecucaoTreino } from './pages/treinador/ExecucaoTreino';
 import { PainelTreinador } from './pages/treinador/PainelTreinador';
+import { RelatoriosTreinador } from './pages/treinador/RelatoriosTreinador';
 
 function ProtectedRoute({
   children,
@@ -121,6 +123,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/adm/relatorios"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'recepcao']}>
+                <RelatoriosAdm />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Rotas Tablet Treinador */}
           <Route
@@ -136,6 +146,14 @@ export default function App() {
             element={
               <ProtectedRoute allowedRoles={['treinador']}>
                 <ExecucaoTreino />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/treinador/relatorios"
+            element={
+              <ProtectedRoute allowedRoles={['treinador']}>
+                <RelatoriosTreinador />
               </ProtectedRoute>
             }
           />

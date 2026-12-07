@@ -128,6 +128,16 @@ export async function salvarAluno(
   if (useDemoMode() || !supabase) {
     const db = getDemoDb();
     if (id) {
+      const anterior = db.alunos.find((a) => a.id === id);
+      if (anterior && anterior.status !== payload.status) {
+        db.alunos_status_log.push({
+          id: newId(),
+          aluno_id: id,
+          status_anterior: anterior.status,
+          status_novo: payload.status,
+          created_at: new Date().toISOString(),
+        });
+      }
       db.alunos = db.alunos.map((a) => (a.id === id ? { ...a, ...payload } : a));
     } else {
       db.alunos.push({ id: newId(), created_at: new Date().toISOString(), ...payload });

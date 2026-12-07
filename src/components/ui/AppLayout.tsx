@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   Bike,
   ClipboardList,
   Dumbbell,
@@ -47,6 +48,33 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2">
+            <NavLink
+              to="/treinador"
+              end
+              className={({ isActive }) =>
+                `min-h-[44px] px-3.5 rounded-xl text-sm font-semibold flex items-center gap-2 border transition-colors ${
+                  isActive
+                    ? 'bg-brand-orange text-white border-brand-orange'
+                    : 'bg-brand-elevated text-zinc-200 border-brand-border hover:bg-zinc-600'
+                }`
+              }
+            >
+              <Dumbbell className="w-4 h-4" />
+              <span className="hidden sm:inline">Salão</span>
+            </NavLink>
+            <NavLink
+              to="/treinador/relatorios"
+              className={({ isActive }) =>
+                `min-h-[44px] px-3.5 rounded-xl text-sm font-semibold flex items-center gap-2 border transition-colors ${
+                  isActive
+                    ? 'bg-brand-orange text-white border-brand-orange'
+                    : 'bg-brand-elevated text-zinc-200 border-brand-border hover:bg-zinc-600'
+                }`
+              }
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span className="hidden sm:inline">Relatórios</span>
+            </NavLink>
             {isDemo && (
               <button
                 onClick={() => {
@@ -83,6 +111,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     { to: '/adm/fichas', label: 'Fichas de Treino', icon: ClipboardList },
     { to: '/adm/treinadores', label: 'Treinadores', icon: UserCheck },
     { to: '/adm/equipamentos', label: 'Equipamentos', icon: Dumbbell },
+    { to: '/adm/relatorios', label: 'Relatórios', icon: BarChart3 },
     { to: '/adm/configuracoes', label: 'Configurações', icon: Settings },
   ];
 

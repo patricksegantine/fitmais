@@ -2,6 +2,7 @@ import {
   AcademiaFeriado,
   AcademiaHorarioDia,
   Aluno,
+  AlunoStatusLog,
   BikeHorario,
   BikeReserva,
   Equipamento,
@@ -16,6 +17,7 @@ import {
 export interface DemoDatabase {
   perfis: Perfil[];
   alunos: Aluno[];
+  alunos_status_log: AlunoStatusLog[];
   equipamentos: Equipamento[];
   fichas: Ficha[];
   ficha_divisoes: FichaDivisao[];
@@ -36,6 +38,8 @@ const now = new Date().toISOString();
 const twentyMinAgo = new Date(Date.now() - 20 * 60 * 1000).toISOString();
 const twelveMinAgo = new Date(Date.now() - 12 * 60 * 1000).toISOString();
 const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+const fiveDaysAgo = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
 const twoWeeksAgoDate = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const fiveWeeksAgoDate = new Date(Date.now() - 35 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 const sevenWeeksAgoDate = new Date(Date.now() - 49 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -257,6 +261,22 @@ const INITIAL_DEMO_DB: DemoDatabase = {
   academia_feriados: [
     { id: 'ffffffff-ffff-ffff-ffff-ffffffffffff', data: '2026-12-08', descricao: 'Feriado Municipal' },
   ],
+  alunos_status_log: [
+    {
+      id: 'aaaa1111-1111-1111-1111-111111111101',
+      aluno_id: '33333333-3333-3333-3333-333333333304',
+      status_anterior: 'inativo',
+      status_novo: 'ativo',
+      created_at: threeDaysAgo,
+    },
+    {
+      id: 'aaaa1111-1111-1111-1111-111111111102',
+      aluno_id: '33333333-3333-3333-3333-333333333305',
+      status_anterior: 'inadimplente',
+      status_novo: 'ativo',
+      created_at: fiveDaysAgo,
+    },
+  ],
 };
 
 export function getDemoDb(): DemoDatabase {
@@ -287,6 +307,7 @@ export function getDemoDb(): DemoDatabase {
       })),
       academia_horarios: parsed.academia_horarios ?? INITIAL_DEMO_DB.academia_horarios,
       academia_feriados: parsed.academia_feriados ?? INITIAL_DEMO_DB.academia_feriados,
+      alunos_status_log: parsed.alunos_status_log ?? INITIAL_DEMO_DB.alunos_status_log,
     };
   } catch {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_DEMO_DB));

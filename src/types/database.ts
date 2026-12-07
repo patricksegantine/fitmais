@@ -137,6 +137,14 @@ export interface AcademiaFeriado {
   descricao: string;
 }
 
+export interface AlunoStatusLog {
+  id: string;
+  aluno_id: string;
+  status_anterior: AlunoStatus | null;
+  status_novo: AlunoStatus;
+  created_at: string;
+}
+
 export interface UltimaSessaoResumo {
   aluno_id: string;
   data: string;
