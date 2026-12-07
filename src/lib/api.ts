@@ -13,7 +13,15 @@ import {
   SessaoTreino,
   UltimaSessaoResumo,
 } from '../types/database';
-import { DEMO_EVENT, getDemoDb, newId, saveDemoDb } from './demoStore';
+import {
+  clearDemoEmailToken,
+  DEMO_EVENT,
+  getDemoDb,
+  getDemoEmailToken,
+  newId,
+  saveDemoDb,
+  saveDemoEmailToken,
+} from './demoStore';
 import { isSupabaseConfigured, supabase } from './supabase';
 
 export function useDemoMode(): boolean {
@@ -1479,4 +1487,149 @@ export async function alterarPropriaSenha(newPassword: string): Promise<void> {
   }
   const { error } = await supabase.auth.updateUser({ password: newPassword });
   if (error) throw new Error(error.message);
+}
+
+// ============================================================================
+// PERFIL DO USUÁRIO (NOME, FOTO E TROCA DE E-MAIL POR TOKEN)
+// ============================================================================
+
+export async function atualizarNomePerfil(userId: string, nome: string): Promise<void> {
+  const cleanName = nome.trim();
+  if (!cleanName) throw new Error('Informe um nome de exibição.');
+
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.perfis = db.perfis.map((p) => (p.id === userId ? { ...p, nome: cleanName } : p));
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('perfis')
+    .update({ nome: cleanName })
+    .eq('id', userId);
+  if (error) throw new Error(error.message);
+}
+
+export async function uploadAvatarPerfil(userId: string, file: File): Promise<string> {
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('A imagem deve ter no máximo 2 MB.');
+  }
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Selecione um arquivo de imagem válido (PNG, JPG ou WEBP).');
+  }
+
+  if (useDemoMode() || !supabase) {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Falha ao ler imagem.'));
+      reader.readAsDataURL(file);
+    });
+    const db = getDemoDb();
+    db.perfis = db.perfis.map((p) =>
+      p.id === userId ? { ...p, avatar_url: dataUrl } : p
+    );
+    saveDemoDb(db);
+    return dataUrl;
+  }
+
+  const ext = file.name.split('.').pop() || 'jpg';
+  const filePath = `${userId}/avatar-${Date.now()}.${ext}`;
+
+  const { error: uploadErr } = await supabase.storage
+    .from('avatars')
+    .upload(filePath, file, { upsert: true });
+  if (uploadErr) throw new Error(uploadErr.message);
+
+  const { data: pub } = supabase.storage.from('avatars').getPublicUrl(filePath);
+  const avatarUrl = pub.publicUrl;
+
+  const { error: updErr } = await supabase
+    .from('perfis')
+    .update({ avatar_url: avatarUrl })
+    .eq('id', userId);
+  if (updErr) throw new Error(updErr.message);
+
+  return avatarUrl;
+}
+
+export async function removerAvatarPerfil(userId: string): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.perfis = db.perfis.map((p) =>
+      p.id === userId ? { ...p, avatar_url: null } : p
+    );
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase
+    .from('perfis')
+    .update({ avatar_url: null })
+    .eq('id', userId);
+  if (error) throw new Error(error.message);
+}
+
+export async function solicitarTrocaEmail(
+  userId: string,
+  newEmail: string
+): Promise<{ message: string; demoCode?: string }> {
+  const cleanEmail = newEmail.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('Informe um e-mail válido.');
+  }
+
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    if (db.perfis.some((p) => p.email?.toLowerCase() === cleanEmail && p.id !== userId)) {
+      throw new Error('Este e-mail já está em uso por outro usuário.');
+    }
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    saveDemoEmailToken({ userId, newEmail: cleanEmail, code });
+    return {
+      message: `Código de verificação gerado no Modo Demo para ${cleanEmail}.`,
+      demoCode: code,
+    };
+  }
+
+  const { data, error } = await supabase.functions.invoke('email-change', {
+    body: { action: 'request', newEmail: cleanEmail },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return {
+    message: data?.message || `Código de verificação enviado para ${cleanEmail}.`,
+  };
+}
+
+export async function confirmarTrocaEmail(code: string): Promise<string> {
+  const cleanCode = code.trim();
+  if (!cleanCode) throw new Error('Informe o código de verificação.');
+
+  if (useDemoMode() || !supabase) {
+    const stored = getDemoEmailToken();
+    if (!stored) throw new Error('Nenhuma solicitação de troca de e-mail encontrada.');
+    if (Date.now() > stored.expiresAt) {
+      clearDemoEmailToken();
+      throw new Error('Código expirado. Solicite um novo.');
+    }
+    if (stored.code !== cleanCode) {
+      throw new Error('Código inválido.');
+    }
+    const db = getDemoDb();
+    db.perfis = db.perfis.map((p) =>
+      p.id === stored.userId ? { ...p, email: stored.newEmail } : p
+    );
+    saveDemoDb(db);
+    clearDemoEmailToken();
+    return 'E-mail alterado e validado com sucesso!';
+  }
+
+  const { data, error } = await supabase.functions.invoke('email-change', {
+    body: { action: 'confirm', code: cleanCode },
+  });
+  if (error) throw new Error(error.message);
+  if (data?.error) throw new Error(data.error);
+  return data?.message || 'E-mail alterado e validado com sucesso!';
 }

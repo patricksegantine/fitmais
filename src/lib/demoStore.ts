@@ -325,6 +325,34 @@ export function resetDemoDb(): void {
   window.dispatchEvent(new CustomEvent(DEMO_EVENT));
 }
 
+const EMAIL_TOKEN_KEY = 'fitmais_demo_email_token';
+
+export function saveDemoEmailToken(data: { userId: string; newEmail: string; code: string }) {
+  localStorage.setItem(
+    EMAIL_TOKEN_KEY,
+    JSON.stringify({ ...data, expiresAt: Date.now() + 15 * 60 * 1000 })
+  );
+}
+
+export function getDemoEmailToken(): {
+  userId: string;
+  newEmail: string;
+  code: string;
+  expiresAt: number;
+} | null {
+  const raw = localStorage.getItem(EMAIL_TOKEN_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function clearDemoEmailToken() {
+  localStorage.removeItem(EMAIL_TOKEN_KEY);
+}
+
 export function newId(): string {
   return crypto.randomUUID();
 }

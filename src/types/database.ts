@@ -6,6 +6,7 @@ export interface Perfil {
   id: string;
   nome: string;
   email?: string | null;
+  avatar_url?: string | null;
   role: UserRole;
   ativo: boolean;
   em_turno: boolean;

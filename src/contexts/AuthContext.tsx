@@ -10,6 +10,7 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>;
   signInDemo: (perfilId: string) => void;
   signOut: () => Promise<void>;
+  refreshPerfil: () => Promise<void>;
 }
 
 const DEMO_USER_KEY = 'fitmais_demo_user';
@@ -114,8 +115,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setPerfil(null);
   }
 
+  async function refreshPerfil() {
+    if (!isSupabaseConfigured) {
+      const demoId = localStorage.getItem(DEMO_USER_KEY);
+      if (demoId) {
+        const db = getDemoDb();
+        setPerfil(db.perfis.find((p) => p.id === demoId) ?? null);
+      }
+      return;
+    }
+    if (!supabase) return;
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.user) {
+      const { data } = await supabase
+        .from('perfis')
+        .select('*')
+        .eq('id', session.user.id)
+        .maybeSingle();
+      setPerfil(data ?? null);
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ perfil, loading, isDemo, signIn, signInDemo, signOut }}>
+    <AuthContext.Provider
+      value={{ perfil, loading, isDemo, signIn, signInDemo, signOut, refreshPerfil }}
+    >
       {children}
     </AuthContext.Provider>
   );

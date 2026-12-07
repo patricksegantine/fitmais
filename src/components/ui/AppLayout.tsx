@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { resetDemoDb } from '../../lib/demoStore';
+import { AvatarPerfil } from './AvatarPerfil';
 import { Badge } from './Badge';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
@@ -40,10 +41,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               className="h-9 w-auto rounded-lg object-contain bg-[#292929] px-1.5"
             />
             <div className="hidden sm:block h-6 w-px bg-brand-border" />
-            <div>
-              <p className="text-sm font-bold text-white leading-tight">{perfil?.nome}</p>
-              <p className="text-xs text-zinc-400">Painel do Treinador</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/perfil')}
+              title="Abrir Meu Perfil"
+              className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl hover:bg-brand-elevated transition-colors text-left"
+            >
+              <AvatarPerfil
+                nome={perfil?.nome ?? 'T'}
+                avatarUrl={perfil?.avatar_url}
+                size="sm"
+              />
+              <div>
+                <p className="text-sm font-bold text-white leading-tight">{perfil?.nome}</p>
+                <p className="text-xs text-zinc-400">Meu Perfil • Treinador</p>
+              </div>
+            </button>
             {isDemo && <Badge color="indigo">Modo Demo</Badge>}
           </div>
 
@@ -118,13 +131,27 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-brand-bg text-zinc-100 flex flex-col lg:flex-row">
       <aside className="w-full lg:w-64 bg-brand-surface border-b lg:border-b-0 lg:border-r border-brand-border flex flex-col shrink-0">
-        <div className="p-5 border-b border-brand-border flex items-center justify-between lg:justify-start gap-3">
-          <img
-            src="/logo.jpg"
-            alt="FitMais"
-            className="h-10 w-auto rounded-lg object-contain"
-          />
-          {isDemo && <Badge color="indigo">Demo</Badge>}
+        <div className="p-5 border-b border-brand-border flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.jpg"
+              alt="FitMais"
+              className="h-10 w-auto rounded-lg object-contain"
+            />
+            {isDemo && <Badge color="indigo">Demo</Badge>}
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/perfil')}
+            title="Meu Perfil"
+            className="lg:hidden rounded-full hover:ring-2 hover:ring-brand-orange transition-all"
+          >
+            <AvatarPerfil
+              nome={perfil?.nome ?? 'U'}
+              avatarUrl={perfil?.avatar_url}
+              size="sm"
+            />
+          </button>
         </div>
 
         <nav className="flex lg:flex-col gap-1 p-3 overflow-x-auto flex-1">
@@ -148,10 +175,23 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="p-4 border-t border-brand-border hidden lg:flex flex-col gap-3">
-          <div className="px-2">
-            <p className="text-sm font-semibold text-white truncate">{perfil?.nome}</p>
-            <p className="text-xs text-zinc-400 uppercase tracking-wider">{perfil?.role}</p>
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/perfil')}
+            className="w-full p-2 rounded-xl hover:bg-brand-elevated flex items-center gap-3 text-left transition-colors"
+          >
+            <AvatarPerfil
+              nome={perfil?.nome ?? 'U'}
+              avatarUrl={perfil?.avatar_url}
+              size="md"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-white truncate">{perfil?.nome}</p>
+              <p className="text-xs text-zinc-400 uppercase tracking-wider">
+                {perfil?.role} • Perfil
+              </p>
+            </div>
+          </button>
           {isDemo && (
             <button
               onClick={() => {

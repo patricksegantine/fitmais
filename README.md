@@ -39,12 +39,14 @@ Se o arquivo `.env` ainda não estiver configurado, o aplicativo abre automatica
    - `supabase/migrations/005_bike_horario_treinador.sql`
    - `supabase/migrations/006_security_auth_and_reset.sql`
    - `supabase/migrations/007_relatorios_status_log.sql`
+   - `supabase/migrations/008_perfil_avatar_e_email_tokens.sql`
    - `supabase/seed.sql` (dados iniciais de equipamentos, perfis e alunos)
-3. Para **cadastro de usuários e reset de senha por e-mail (Twilio SendGrid)**, configure os secrets e faça deploy das Edge Functions:
+3. Para **cadastro de usuários, troca de e-mail por token e reset de senha (Twilio SendGrid)**, configure os secrets e faça deploy das Edge Functions:
 ```bash
 supabase secrets set TWILIO_SENDGRID_API_KEY=SG.sua-chave-aqui EMAIL_FROM=no-reply@sua-academia.com APP_URL=https://seu-dominio.com
 supabase functions deploy admin-create-user
 supabase functions deploy password-reset --no-verify-jwt
+supabase functions deploy email-change
 ```
 4. Copie `.env.example` para `.env` e preencha suas credenciais:
 ```bash

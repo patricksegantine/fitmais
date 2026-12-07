@@ -12,6 +12,7 @@ import { PainelBike } from './pages/adm/PainelBike';
 import { RelatoriosAdm } from './pages/adm/RelatoriosAdm';
 import { LandingPage } from './pages/LandingPage';
 import { Login } from './pages/Login';
+import { PerfilUsuario } from './pages/PerfilUsuario';
 import { RedefinirSenha } from './pages/RedefinirSenha';
 import { ExecucaoTreino } from './pages/treinador/ExecucaoTreino';
 import { PainelTreinador } from './pages/treinador/PainelTreinador';
@@ -65,6 +66,14 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/redefinir-senha" element={<RedefinirSenha />} />
+          <Route
+            path="/perfil"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'recepcao', 'treinador']}>
+                <PerfilUsuario />
+              </ProtectedRoute>
+            }
+          />
 
           {/* Rotas ADM / Recepção */}
           <Route
