@@ -1407,6 +1407,7 @@ export async function listarHistoricoBikeAluno(
 export async function criarUsuarioComEmail(params: {
   nome: string;
   email: string;
+  telefone?: string | null;
   role: Perfil['role'];
 }): Promise<{ ok: boolean; message: string }> {
   if (useDemoMode() || !supabase) {
@@ -1415,6 +1416,7 @@ export async function criarUsuarioComEmail(params: {
       id: newId(),
       nome: params.nome.trim(),
       email: params.email.trim().toLowerCase(),
+      telefone: params.telefone?.trim() || null,
       role: params.role,
       ativo: true,
       em_turno: params.role === 'treinador',
@@ -1437,6 +1439,26 @@ export async function criarUsuarioComEmail(params: {
     ok: true,
     message: `Usuário cadastrado! E-mail de definição de senha enviado para ${params.email}.`,
   };
+}
+
+export async function atualizarPerfilAdmin(
+  id: string,
+  payload: {
+    nome: string;
+    telefone: string | null;
+    role: Perfil['role'];
+    ativo: boolean;
+  }
+): Promise<void> {
+  if (useDemoMode() || !supabase) {
+    const db = getDemoDb();
+    db.perfis = db.perfis.map((p) => (p.id === id ? { ...p, ...payload } : p));
+    saveDemoDb(db);
+    return;
+  }
+
+  const { error } = await supabase.from('perfis').update(payload).eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 export async function solicitarResetSenha(email: string): Promise<string> {

@@ -41,9 +41,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: 'Apenas administradores podem cadastrar usuários.' }, 403);
     }
 
-    const { nome, email, role } = (await req.json()) as {
+    const { nome, email, telefone, role } = (await req.json()) as {
       nome?: string;
       email?: string;
+      telefone?: string;
       role?: 'admin' | 'recepcao' | 'treinador';
     };
 
@@ -70,6 +71,7 @@ Deno.serve(async (req) => {
       id: created.user.id,
       nome: nome.trim(),
       email: normalizedEmail,
+      telefone: telefone?.trim() || null,
       role,
       ativo: true,
       em_turno: role === 'treinador',

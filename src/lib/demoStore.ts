@@ -46,10 +46,10 @@ const sevenWeeksAgoDate = new Date(Date.now() - 49 * 24 * 60 * 60 * 1000).toISOS
 
 const INITIAL_DEMO_DB: DemoDatabase = {
   perfis: [
-    { id: '11111111-1111-1111-1111-111111111100', nome: 'Recepção Central', email: 'admin@fitmais.com', role: 'admin', ativo: true, em_turno: true, created_at: now },
-    { id: '11111111-1111-1111-1111-111111111101', nome: 'Carlos Silva', email: 'carlos@fitmais.com', role: 'treinador', ativo: true, em_turno: true, created_at: now },
-    { id: '11111111-1111-1111-1111-111111111102', nome: 'Marina Costa', email: 'marina@fitmais.com', role: 'treinador', ativo: true, em_turno: true, created_at: now },
-    { id: '11111111-1111-1111-1111-111111111103', nome: 'Rafael Mendes', email: 'rafael@fitmais.com', role: 'treinador', ativo: true, em_turno: false, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111100', nome: 'Recepção Central', email: 'admin@fitmais.com', telefone: '(11) 3333-0000', role: 'admin', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111101', nome: 'Carlos Silva', email: 'carlos@fitmais.com', telefone: '(11) 99999-1111', role: 'treinador', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111102', nome: 'Marina Costa', email: 'marina@fitmais.com', telefone: '(11) 99999-2222', role: 'treinador', ativo: true, em_turno: true, created_at: now },
+    { id: '11111111-1111-1111-1111-111111111103', nome: 'Rafael Mendes', email: 'rafael@fitmais.com', telefone: '(11) 99999-3333', role: 'treinador', ativo: true, em_turno: false, created_at: now },
   ],
   equipamentos: [
     { id: '22222222-2222-2222-2222-222222222201', nome: 'Supino Reto Barra', codigo_aparelho: 'EQ-01', grupo_muscular: 'Peito', ativo: true, created_at: now },
